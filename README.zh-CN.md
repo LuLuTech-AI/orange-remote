@@ -48,7 +48,7 @@
 需要 Node.js 20+：
 
 ```bash
-git clone https://github.com/chengjiangchang/orange-remote.git
+git clone https://github.com/LuLuTech-AI/orange-remote.git
 cd orange-remote
 npm install
 npm run build
