@@ -24,11 +24,11 @@ test("validateApiUrl enforces HTTPS except localhost (including IPv6 ::1)", () =
   assert.throws(() => validateApiUrl("not-a-url"), (err) => err.code === "INVALID_URL");
 });
 
-test("saveLocalConfig honors ORANGE_PEEK_CONFIG_PATH and 0600 permissions", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-peek-cfg-"));
+test("saveLocalConfig honors ORANGE_REMOTE_CONFIG_PATH and 0600 permissions", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-remote-cfg-"));
   const cfgPath = path.join(dir, "custom.json");
-  const prev = process.env.ORANGE_PEEK_CONFIG_PATH;
-  process.env.ORANGE_PEEK_CONFIG_PATH = cfgPath;
+  const prev = process.env.ORANGE_REMOTE_CONFIG_PATH;
+  process.env.ORANGE_REMOTE_CONFIG_PATH = cfgPath;
   try {
     const saved = saveLocalConfig({ api_url: "https://orangeremote.com/peek", api_key: "placeholder_key" });
     assert.equal(saved, cfgPath);
@@ -37,26 +37,26 @@ test("saveLocalConfig honors ORANGE_PEEK_CONFIG_PATH and 0600 permissions", () =
     const mode = fs.statSync(cfgPath).mode & 0o777;
     assert.equal(mode, 0o600);
   } finally {
-    if (prev === undefined) delete process.env.ORANGE_PEEK_CONFIG_PATH;
-    else process.env.ORANGE_PEEK_CONFIG_PATH = prev;
+    if (prev === undefined) delete process.env.ORANGE_REMOTE_CONFIG_PATH;
+    else process.env.ORANGE_REMOTE_CONFIG_PATH = prev;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("setup CLI preserves ORANGE_PEEK_CONFIG_PATH in generated MCP config", async () => {
+test("setup CLI preserves ORANGE_REMOTE_CONFIG_PATH in generated MCP config", async () => {
   const stub = await startStubGateway();
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-peek-setup-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-remote-setup-"));
   const cfgPath = path.join(dir, "cfg.json");
   try {
     const { stdout } = await execFileAsync(
       "node",
       [DIST_BIN, "setup", "--email", "dx@example.com", "--api-url", stub.url],
-      { env: { ...process.env, ORANGE_PEEK_CONFIG_PATH: cfgPath }, encoding: "utf8" },
+      { env: { ...process.env, ORANGE_REMOTE_CONFIG_PATH: cfgPath }, encoding: "utf8" },
     );
     const parsed = JSON.parse(stdout);
     assert.equal(parsed.ok, true);
-    assert.equal(parsed.claude_code_config.mcpServers["orange-peek"].env.ORANGE_PEEK_CONFIG_PATH, cfgPath);
-    assert.equal(parsed.claude_code_config.mcpServers["orange-peek"].env.ORANGE_PEEK_API_URL, stub.url);
+    assert.equal(parsed.claude_code_config.mcpServers["orange-remote"].env.ORANGE_REMOTE_CONFIG_PATH, cfgPath);
+    assert.equal(parsed.claude_code_config.mcpServers["orange-remote"].env.ORANGE_REMOTE_API_URL, stub.url);
   } finally {
     await stub.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -244,8 +244,8 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     args: [DIST_BIN],
     env: {
       ...process.env,
-      ORANGE_PEEK_API_URL: stub.url,
-      ORANGE_PEEK_API_KEY: "test_key_placeholder",
+      ORANGE_REMOTE_API_URL: stub.url,
+      ORANGE_REMOTE_API_KEY: "test_key_placeholder",
     },
   });
   const client = new Client({ name: "mcp-test-client", version: "1.0.0" });
@@ -303,11 +303,37 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     assert.equal(JSON.parse(s4Ok.content[0].text).watermark, false);
 
     // Read quota resource
-    const resRead = await client.readResource({ uri: "orangepeek://quota" });
+    const resRead = await client.readResource({ uri: "orangeremote://quota" });
     const qResource = JSON.parse(resRead.contents[0].text);
     assert.equal(qResource.plan, "pro");
   } finally {
     await client.close();
+    await stub.close();
+  }
+});
+
+test("legacy ORANGE_PEEK_API_URL and ORANGE_PEEK_API_KEY env fallback remains supported", async () => {
+  const stub = await startStubGateway();
+  try {
+    const { stdout } = await execFileAsync(
+      "node",
+      [DIST_BIN, "doctor"],
+      {
+        env: {
+          ...process.env,
+          ORANGE_REMOTE_API_URL: "",
+          ORANGE_REMOTE_API_KEY: "",
+          ORANGE_PEEK_API_URL: stub.url,
+          ORANGE_PEEK_API_KEY: "legacy_key_placeholder",
+        },
+        encoding: "utf8",
+      },
+    );
+    const parsed = JSON.parse(stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.api_url, stub.url);
+    assert.equal(parsed.has_api_key, true);
+  } finally {
     await stub.close();
   }
 });

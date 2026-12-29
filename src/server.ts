@@ -3,7 +3,7 @@ import { z } from "zod";
 import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
-export const SERVER_NAME = "orange-peek-mcp";
+export const SERVER_NAME = "orange-remote";
 export const SERVER_VERSION = "0.1.0";
 
 function formatError(err: unknown) {
@@ -200,7 +200,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
     },
   );
 
-  server.resource("quota", "orangepeek://quota", { mimeType: "application/json" }, async (uri) => {
+  server.resource("quota", "orangeremote://quota", { mimeType: "application/json" }, async (uri) => {
     const account = await client.getAccount();
     return {
       contents: [

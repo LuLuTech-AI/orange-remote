@@ -27,25 +27,27 @@ function printHelp(): void {
   console.log(`${SERVER_NAME} v${SERVER_VERSION}
 
 Usage:
-  orange-peek-mcp [serve]                      Start MCP server over stdio (default)
-  orange-peek-mcp setup --email you@co.com     Create a free account & save API key
-  orange-peek-mcp doctor                       Check gateway health, key, targets & quota
-  orange-peek-mcp plans                        Show Free / Pro / Team USD pricing
-  orange-peek-mcp --version                    Print version
+  orange-remote [serve]                        Start MCP server over stdio (default)
+  orange-remote setup --email you@co.com       Create a free account & save API key
+  orange-remote doctor                         Check gateway health, key, targets & quota
+  orange-remote plans                          Show Free / Pro / Team USD pricing
+  orange-remote --version                      Print version
 
 Environment:
-  ORANGE_PEEK_API_URL   Gateway base URL (default: ${DEFAULT_API_URL})
-  ORANGE_PEEK_API_KEY   Bearer API key (falls back to ~/.orange-peek/config.json)`);
+  ORANGE_REMOTE_API_URL   Gateway base URL (default: ${DEFAULT_API_URL}; legacy ORANGE_PEEK_API_URL supported)
+  ORANGE_REMOTE_API_KEY   Bearer API key (falls back to ORANGE_PEEK_API_KEY or ~/.orange-remote/config.json)`);
 }
 
 async function cmdSetup(flags: Record<string, string | boolean>): Promise<void> {
   const email = typeof flags.email === "string" ? flags.email.trim() : "";
   const name = typeof flags.name === "string" ? flags.name.trim() : undefined;
   const apiUrl = validateApiUrl(
-    typeof flags["api-url"] === "string" ? flags["api-url"] : process.env.ORANGE_PEEK_API_URL || DEFAULT_API_URL,
+    typeof flags["api-url"] === "string"
+      ? flags["api-url"]
+      : process.env.ORANGE_REMOTE_API_URL || process.env.ORANGE_PEEK_API_URL || DEFAULT_API_URL,
   );
   if (!email) {
-    console.error("Error: --email is required (e.g. orange-peek-mcp setup --email dev@example.com)");
+    console.error("Error: --email is required (e.g. orange-remote setup --email dev@example.com)");
     process.exit(2);
   }
   const client = new OrangePeekClient({ apiUrl, apiKey: "" });
@@ -57,9 +59,10 @@ async function cmdSetup(flags: Record<string, string | boolean>): Promise<void> 
     account_id: res.account_id,
   });
   const selfBin = path.resolve(fileURLToPath(import.meta.url));
-  const snippetEnv: Record<string, string> = { ORANGE_PEEK_API_URL: apiUrl };
-  if (process.env.ORANGE_PEEK_CONFIG_PATH && process.env.ORANGE_PEEK_CONFIG_PATH.trim()) {
-    snippetEnv.ORANGE_PEEK_CONFIG_PATH = process.env.ORANGE_PEEK_CONFIG_PATH.trim();
+  const snippetEnv: Record<string, string> = { ORANGE_REMOTE_API_URL: apiUrl };
+  const customCfg = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
+  if (customCfg && customCfg.trim()) {
+    snippetEnv.ORANGE_REMOTE_CONFIG_PATH = customCfg.trim();
   }
   console.log(
     JSON.stringify(
@@ -73,7 +76,7 @@ async function cmdSetup(flags: Record<string, string | boolean>): Promise<void> 
         mcp_endpoint: res.mcp_endpoint,
         claude_code_config: {
           mcpServers: {
-            "orange-peek": {
+            "orange-remote": {
               command: "node",
               args: [selfBin],
               env: snippetEnv,

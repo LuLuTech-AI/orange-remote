@@ -25,13 +25,18 @@ export interface LocalConfig {
 }
 
 export function configFilePath(): string {
-  const custom = process.env.ORANGE_PEEK_CONFIG_PATH;
+  const custom = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
   if (custom && custom.trim()) return custom.trim();
-  return path.join(os.homedir(), ".orange-peek", "config.json");
+  return path.join(os.homedir(), ".orange-remote", "config.json");
 }
 
 export function loadLocalConfig(): LocalConfig {
-  const file = configFilePath();
+  const custom = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
+  let file = configFilePath();
+  if (!fs.existsSync(file) && !(custom && custom.trim())) {
+    const legacy = path.join(os.homedir(), ".orange-peek", "config.json");
+    if (fs.existsSync(legacy)) file = legacy;
+  }
   if (!fs.existsSync(file)) return {};
   try {
     const raw = fs.readFileSync(file, "utf8");
@@ -61,7 +66,7 @@ export function validateApiUrl(raw: string): string {
   try {
     parsed = new URL(trimmed);
   } catch {
-    throw new OrangePeekError(`Invalid ORANGE_PEEK_API_URL: ${raw}`, 400, "INVALID_URL");
+    throw new OrangePeekError(`Invalid ORANGE_REMOTE_API_URL: ${raw}`, 400, "INVALID_URL");
   }
   const isLocal =
     parsed.hostname === "127.0.0.1" ||
@@ -70,7 +75,7 @@ export function validateApiUrl(raw: string): string {
     parsed.hostname === "[::1]";
   if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLocal)) {
     throw new OrangePeekError(
-      "ORANGE_PEEK_API_URL must use https:// (plain http:// is only allowed for localhost).",
+      "ORANGE_REMOTE_API_URL must use https:// (plain http:// is only allowed for localhost).",
       400,
       "INSECURE_URL",
     );
@@ -91,9 +96,20 @@ export class OrangePeekClient {
 
   constructor(opts: ClientOptions = {}) {
     const fileCfg = loadLocalConfig();
-    const rawUrl = opts.apiUrl || process.env.ORANGE_PEEK_API_URL || fileCfg.api_url || DEFAULT_API_URL;
+    const rawUrl =
+      opts.apiUrl ||
+      process.env.ORANGE_REMOTE_API_URL ||
+      process.env.ORANGE_PEEK_API_URL ||
+      fileCfg.api_url ||
+      DEFAULT_API_URL;
     this.apiUrl = validateApiUrl(rawUrl);
-    this.apiKey = (opts.apiKey ?? process.env.ORANGE_PEEK_API_KEY ?? fileCfg.api_key ?? "").trim();
+    this.apiKey = (
+      opts.apiKey ??
+      (process.env.ORANGE_REMOTE_API_KEY?.trim() ||
+        process.env.ORANGE_PEEK_API_KEY?.trim() ||
+        fileCfg.api_key ||
+        "")
+    ).trim();
     this.timeoutMs = opts.timeoutMs ?? 30_000;
   }
 
@@ -131,7 +147,7 @@ export class OrangePeekClient {
         }
       }
       if (!res.ok) {
-        const msg = String(payload.error ?? `HTTP ${res.status} from OrangePeek gateway`);
+        const msg = String(payload.error ?? `HTTP ${res.status} from Orange Remote gateway`);
         if (res.status === 401) throw new AuthRequiredError(msg);
         if (res.status === 402 || payload.code === "QUOTA_EXCEEDED") {
           throw new QuotaExceededError(msg, payload);

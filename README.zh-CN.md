@@ -2,7 +2,7 @@
 
 <img src="./assets/logo.png" alt="Orange Remote Logo" width="88" height="88" />
 
-# Orange Remote（`orange-peek-mcp`）
+# Orange Remote
 
 ### 手机远程控制 Mac / Windows 与 AI Agent — 无人值守一次性浏览器接管 MCP
 
@@ -36,7 +36,7 @@
 
 | 层级 | 可见性 | 是否在本仓库 |
 |---|---|:---:|
-| MCP 6 个工具 + `orangepeek://quota` 资源 | **Apache-2.0 开源** | ✅ 是 |
+| MCP 6 个工具 + `orangeremote://quota` 资源 | **Apache-2.0 开源** | ✅ 是 |
 | CLI 初始化（`setup` / `doctor` / `plans`） | **Apache-2.0 开源** | ✅ 是 |
 | 各客户端配置示例（Claude Code / Codex / Cursor / Claude Desktop） | **Apache-2.0 开源** | ✅ 是 |
 | 零泄露静态与历史扫描（`npm run check:leaks`） | **Apache-2.0 开源** | ✅ 是 |
@@ -48,8 +48,8 @@
 需要 Node.js 20+：
 
 ```bash
-git clone https://github.com/chengjiangchang/orange-peek-mcp.git
-cd orange-peek-mcp
+git clone https://github.com/chengjiangchang/orange-remote.git
+cd orange-remote
 npm install
 npm run build
 

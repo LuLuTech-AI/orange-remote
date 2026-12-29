@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "orange-peek": {
+    "orange-remote": {
       "command": "node",
-      "args": ["/path/to/orange-peek-mcp/dist/index.js"],
+      "args": ["/path/to/orange-remote/dist/index.js"],
       "env": {
-        "ORANGE_PEEK_API_URL": "https://orangeremote.com/peek"
+        "ORANGE_REMOTE_API_URL": "https://orangeremote.com/peek"
       }
     }
   }

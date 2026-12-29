@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-leak static & git-history scanner for orange-peek-mcp.
+ * Zero-leak static & git-history scanner for orange-remote.
  *
  * Scans ALL tracked/working files (including this script) plus full git
  * history (`git log -p --all`) when run inside a git repository.

@@ -1,9 +1,9 @@
 /**
- * Public protocol types & typed errors for OrangePeek MCP.
+ * Public protocol types & typed errors for Orange Remote MCP.
  *
  * This open-source package contains NO screen-capture, encoding, relay,
  * or OS input-injection logic. It communicates strictly over HTTPS JSON
- * with the OrangePeek Cloud API.
+ * with the Orange Remote Cloud API.
  */
 
 export interface RemoteTarget {
@@ -126,7 +126,7 @@ export class OrangePeekError extends Error {
 }
 
 export class AuthRequiredError extends OrangePeekError {
-  constructor(message = "OrangePeek API key is missing or invalid. Run `orange-peek-mcp setup` first.") {
+  constructor(message = "Orange Remote API key is missing or invalid. Run `orange-remote setup` first.") {
     super(message, 401, "AUTH_REQUIRED");
     this.name = "AuthRequiredError";
   }

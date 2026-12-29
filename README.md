@@ -2,7 +2,7 @@
 
 <img src="./assets/logo.png" alt="Orange Remote Logo" width="88" height="88" />
 
-# Orange Remote (`orange-peek-mcp`)
+# Orange Remote
 
 ### Control Mac, Windows & AI Agents from Phone — One-Time Browser Takeover for Unattended Agents
 
@@ -43,7 +43,7 @@ Running AI coding agents 24/7 on a headless Mac mini or Windows PC is awesome �
 - **CAPTCHA / human verification**
 - **Checkout / payment confirmation**
 
-Official remote-control features are locked to a single vendor, text-only, or don't support API Key / Bedrock / Vertex setups. **Orange Remote (`orange-peek-mcp`)** gives *any* MCP-compatible agent a protocol-level escape hatch to hand you the exact window for 30 seconds — then burn the link immediately.
+Official remote-control features are locked to a single vendor, text-only, or don't support API Key / Bedrock / Vertex setups. **Orange Remote** gives *any* MCP-compatible agent a protocol-level escape hatch to hand you the exact window for 30 seconds — then burn the link immediately.
 
 ```mermaid
 sequenceDiagram
@@ -65,7 +65,7 @@ sequenceDiagram
 
 ## Objective Comparison
 
-| Capability | **Orange Remote** (`orange-peek-mcp`) | Claude Code `/remote-control` | Tailscale + SSH + tmux | Jump Desktop / Parsec |
+| Capability | **Orange Remote** | Claude Code `/remote-control` | Tailscale + SSH + tmux | Jump Desktop / Parsec |
 |---|:---:|:---:|:---:|:---:|
 | Works with API Key / Bedrock / Vertex | ✅ | ❌ | ✅ | ✅ |
 | Unified across Claude / Codex / Cursor / Antigravity | ✅ | ❌ Claude only | Manual | Manual |
@@ -84,8 +84,8 @@ sequenceDiagram
 Requires **Node.js 20+**.
 
 ```bash
-git clone https://github.com/chengjiangchang/orange-peek-mcp.git
-cd orange-peek-mcp
+git clone https://github.com/chengjiangchang/orange-remote.git
+cd orange-remote
 npm install
 npm run build
 
@@ -96,7 +96,7 @@ node dist/index.js setup --email you@example.com
 node dist/index.js doctor
 ```
 
-`setup` stores your key at `~/.orange-peek/config.json` (`0600` permissions) and prints copy-paste MCP snippets.
+`setup` stores your key at `~/.orange-remote/config.json` (`0600` permissions) and prints copy-paste MCP snippets.
 
 ### Live Endpoints
 
@@ -114,11 +114,11 @@ Ready-to-use templates live in [`examples/`](./examples):
 ```json
 {
   "mcpServers": {
-    "orange-peek": {
+    "orange-remote": {
       "command": "node",
-      "args": ["/absolute/path/to/orange-peek-mcp/dist/index.js"],
+      "args": ["/absolute/path/to/orange-remote/dist/index.js"],
       "env": {
-        "ORANGE_PEEK_API_URL": "https://orangeremote.com/peek"
+        "ORANGE_REMOTE_API_URL": "https://orangeremote.com/peek"
       }
     }
   }
@@ -130,16 +130,16 @@ Ready-to-use templates live in [`examples/`](./examples):
 <summary><strong>OpenAI Codex CLI (<code>~/.codex/config.toml</code>)</strong></summary>
 
 ```toml
-[mcp_servers.orange-peek]
+[mcp_servers.orange-remote]
 command = "node"
-args = ["/absolute/path/to/orange-peek-mcp/dist/index.js"]
+args = ["/absolute/path/to/orange-remote/dist/index.js"]
 
-[mcp_servers.orange-peek.env]
-ORANGE_PEEK_API_URL = "https://orangeremote.com/peek"
+[mcp_servers.orange-remote.env]
+ORANGE_REMOTE_API_URL = "https://orangeremote.com/peek"
 ```
 </details>
 
-You can also set `ORANGE_PEEK_API_KEY` via environment variable instead of the config file.
+You can also set `ORANGE_REMOTE_API_KEY` via environment variable instead of the config file (legacy `ORANGE_PEEK_*` variables remain supported).
 
 ---
 
@@ -176,7 +176,7 @@ You can also set `ORANGE_PEEK_API_KEY` via environment variable instead of the c
 | `get_account_quota` | Shows current plan tier, monthly sessions used/remaining, TTL cap, watermark status, and upgrade URL. |
 | `redeem_license_key` | Redeems a single-use Pro/Team license key (`OPPRO-...` / `OPTEAM-...`) to unlock quota instantly. |
 
-Also exposes MCP resource **`orangepeek://quota`** returning live JSON quota state.
+Also exposes MCP resource **`orangeremote://quota`** returning live JSON quota state.
 
 ---
 
