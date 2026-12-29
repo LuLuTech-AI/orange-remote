@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://orangeremote.com"><img alt="Website" src="https://img.shields.io/badge/website-orangeremote.com-ff6b2b?style=flat-square&logo=safari&logoColor=white" /></a>
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" /></a>
-  <img alt="Node >=20" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" />
+  <img alt="Node 20+" src="https://img.shields.io/badge/node-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" />
   <a href="https://modelcontextprotocol.io"><img alt="MCP Compatible" src="https://img.shields.io/badge/MCP-compatible-6f42c1?style=flat-square" /></a>
   <img alt="Prod Vulnerabilities" src="https://img.shields.io/badge/npm%20audit-0%20vulns-brightgreen?style=flat-square" />
 </p>
