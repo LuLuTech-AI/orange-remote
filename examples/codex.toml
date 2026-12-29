@@ -3,4 +3,4 @@ command = "node"
 args = ["/path/to/orange-peek-mcp/dist/index.js"]
 
 [mcp_servers.orange-peek.env]
-ORANGE_PEEK_API_URL = "https://lulucli.com/peek"
+ORANGE_PEEK_API_URL = "https://orangeremote.com/peek"

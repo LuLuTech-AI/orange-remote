@@ -16,7 +16,7 @@ const DIST_BIN = path.resolve("dist/index.js");
 const CHECK_LEAKS_BIN = path.resolve("scripts/check-leaks.mjs");
 
 test("validateApiUrl enforces HTTPS except localhost (including IPv6 ::1)", () => {
-  assert.equal(validateApiUrl("https://lulucli.com/peek/"), "https://lulucli.com/peek");
+  assert.equal(validateApiUrl("https://orangeremote.com/peek/"), "https://orangeremote.com/peek");
   assert.equal(validateApiUrl("http://127.0.0.1:18770"), "http://127.0.0.1:18770");
   assert.equal(validateApiUrl("http://localhost:8080/"), "http://localhost:8080");
   assert.equal(validateApiUrl("http://[::1]:8080"), "http://[::1]:8080");
@@ -30,7 +30,7 @@ test("saveLocalConfig honors ORANGE_PEEK_CONFIG_PATH and 0600 permissions", () =
   const prev = process.env.ORANGE_PEEK_CONFIG_PATH;
   process.env.ORANGE_PEEK_CONFIG_PATH = cfgPath;
   try {
-    const saved = saveLocalConfig({ api_url: "https://lulucli.com/peek", api_key: "placeholder_key" });
+    const saved = saveLocalConfig({ api_url: "https://orangeremote.com/peek", api_key: "placeholder_key" });
     assert.equal(saved, cfgPath);
     const loaded = loadLocalConfig();
     assert.equal(loaded.api_key, "placeholder_key");

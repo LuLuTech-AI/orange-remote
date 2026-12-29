@@ -1,7 +1,26 @@
 {
   "name": "orange-peek-mcp",
   "version": "0.1.0",
-  "description": "Thin open-source MCP server that lets AI agents mint one-time, single-window remote takeover URLs when blocked on login, 2FA, CAPTCHA, or payments.",
+  "description": "Orange Remote (OrangePeek MCP) — thin open-source MCP server that lets AI agents (Claude Code, Codex, Cursor, Antigravity) mint one-time, single-window browser takeover URLs when blocked on login, 2FA, CAPTCHA, or payments.",
+  "homepage": "https://orangeremote.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chengjiangchang/orange-peek-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude-code",
+    "codex",
+    "cursor",
+    "ai-agent",
+    "remote-control",
+    "remote-desktop",
+    "unattended-agent",
+    "2fa",
+    "captcha",
+    "orange-remote"
+  ],
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -11,6 +30,7 @@
   "files": [
     "dist",
     "examples",
+    "assets",
     "README.md",
     "README.zh-CN.md",
     "LICENSE",

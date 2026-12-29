@@ -15,7 +15,7 @@ import {
   TakeoverSession,
 } from "./protocol.js";
 
-export const DEFAULT_API_URL = "https://lulucli.com/peek";
+export const DEFAULT_API_URL = "https://orangeremote.com/peek";
 
 export interface LocalConfig {
   api_url?: string;
