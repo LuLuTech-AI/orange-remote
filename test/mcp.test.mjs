@@ -1,0 +1,313 @@
+import assert from "node:assert/strict";
+import { execFile, execFileSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { promisify } from "node:util";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { loadLocalConfig, saveLocalConfig, validateApiUrl } from "../dist/client.js";
+
+const execFileAsync = promisify(execFile);
+
+const DIST_BIN = path.resolve("dist/index.js");
+const CHECK_LEAKS_BIN = path.resolve("scripts/check-leaks.mjs");
+
+test("validateApiUrl enforces HTTPS except localhost (including IPv6 ::1)", () => {
+  assert.equal(validateApiUrl("https://lulucli.com/peek/"), "https://lulucli.com/peek");
+  assert.equal(validateApiUrl("http://127.0.0.1:18770"), "http://127.0.0.1:18770");
+  assert.equal(validateApiUrl("http://localhost:8080/"), "http://localhost:8080");
+  assert.equal(validateApiUrl("http://[::1]:8080"), "http://[::1]:8080");
+  assert.throws(() => validateApiUrl("http://example.com/peek"), (err) => err.code === "INSECURE_URL");
+  assert.throws(() => validateApiUrl("not-a-url"), (err) => err.code === "INVALID_URL");
+});
+
+test("saveLocalConfig honors ORANGE_PEEK_CONFIG_PATH and 0600 permissions", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-peek-cfg-"));
+  const cfgPath = path.join(dir, "custom.json");
+  const prev = process.env.ORANGE_PEEK_CONFIG_PATH;
+  process.env.ORANGE_PEEK_CONFIG_PATH = cfgPath;
+  try {
+    const saved = saveLocalConfig({ api_url: "https://lulucli.com/peek", api_key: "placeholder_key" });
+    assert.equal(saved, cfgPath);
+    const loaded = loadLocalConfig();
+    assert.equal(loaded.api_key, "placeholder_key");
+    const mode = fs.statSync(cfgPath).mode & 0o777;
+    assert.equal(mode, 0o600);
+  } finally {
+    if (prev === undefined) delete process.env.ORANGE_PEEK_CONFIG_PATH;
+    else process.env.ORANGE_PEEK_CONFIG_PATH = prev;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("setup CLI preserves ORANGE_PEEK_CONFIG_PATH in generated MCP config", async () => {
+  const stub = await startStubGateway();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-peek-setup-"));
+  const cfgPath = path.join(dir, "cfg.json");
+  try {
+    const { stdout } = await execFileAsync(
+      "node",
+      [DIST_BIN, "setup", "--email", "dx@example.com", "--api-url", stub.url],
+      { env: { ...process.env, ORANGE_PEEK_CONFIG_PATH: cfgPath }, encoding: "utf8" },
+    );
+    const parsed = JSON.parse(stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.claude_code_config.mcpServers["orange-peek"].env.ORANGE_PEEK_CONFIG_PATH, cfgPath);
+    assert.equal(parsed.claude_code_config.mcpServers["orange-peek"].env.ORANGE_PEEK_API_URL, stub.url);
+  } finally {
+    await stub.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("check-leaks.mjs catches secrets introduced in git history", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-peek-leak-hist-"));
+  try {
+    execFileSync("git", ["init", "-b", "main"], { cwd: dir, stdio: "ignore" });
+    const fakeSecret = ["gh", "p_", "1234567890abcdef1234567890"].join("");
+    fs.writeFileSync(path.join(dir, "secret.txt"), fakeSecret);
+    execFileSync("git", ["add", "."], { cwd: dir, stdio: "ignore" });
+    execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-m", "leak"], { cwd: dir, stdio: "ignore" });
+    fs.unlinkSync(path.join(dir, "secret.txt"));
+    execFileSync("git", ["add", "-A"], { cwd: dir, stdio: "ignore" });
+    execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-m", "clean"], { cwd: dir, stdio: "ignore" });
+    let failed = false;
+    try {
+      execFileSync("node", [CHECK_LEAKS_BIN], { cwd: dir, stdio: "pipe" });
+    } catch {
+      failed = true;
+    }
+    assert.equal(failed, true, "check-leaks.mjs must fail when a token exists in git history");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function startStubGateway() {
+  const sessions = new Map();
+  let plan = "free";
+  let used = 0;
+  const limit = () => (plan === "pro" ? 100 : 3);
+
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      const body = raw ? JSON.parse(raw) : {};
+      const url = new URL(req.url || "/", "http://127.0.0.1");
+      const send = (code, obj) => {
+        res.writeHead(code, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(obj));
+      };
+
+      if (url.pathname === "/health") {
+        return send(200, { ok: true, service: "stub", version: "0.1.0", public_url: "http://127.0.0.1", active_hosts: 1, active_sessions: sessions.size });
+      }
+      if (url.pathname === "/api/v1/accounts/register" && req.method === "POST") {
+        return send(201, {
+          ok: true,
+          account_id: "acct_stub",
+          email: body.email,
+          name: body.name || "Dev",
+          api_key: "stub_key_placeholder",
+          plan: "free",
+          quota: { plan: "free", used: 0, limit: 3, remaining: 3, max_ttl_seconds: 300, max_hosts: 1, watermark: true },
+          mcp_endpoint: "http://127.0.0.1/mcp",
+        });
+      }
+      if (url.pathname === "/api/v1/account") {
+        return send(200, {
+          ok: true,
+          account_id: "acct_stub",
+          email: "dev@example.com",
+          name: "Dev",
+          hosts: [],
+          quota: {
+            plan,
+            plan_name: plan === "pro" ? "Pro" : "Free",
+            ym: "2026-12",
+            used,
+            limit: limit(),
+            remaining: Math.max(0, limit() - used),
+            max_ttl_seconds: plan === "pro" ? 1800 : 300,
+            max_hosts: plan === "pro" ? 3 : 1,
+            watermark: plan === "free",
+            plan_expires_at: 0,
+            plan_expires_at_iso: "",
+            upgrade_url: "http://127.0.0.1/#pricing",
+          },
+        });
+      }
+      if (url.pathname === "/api/v1/targets") {
+        return send(200, {
+          ok: true,
+          targets: [
+            {
+              target_id: "cloud-sandbox-auth",
+              host_id: "",
+              host_name: "OrangePeek Cloud",
+              title: "Cloud Sandbox · Account Login & 2FA",
+              platform: "cloud",
+              mode: "cloud_sandbox",
+              driver: "sandbox",
+              online: true,
+              last_seen_ms_ago: 0,
+            },
+          ],
+        });
+      }
+      if (url.pathname === "/api/v1/sessions" && req.method === "POST") {
+        if (used >= limit()) {
+          return send(402, {
+            ok: false,
+            code: "QUOTA_EXCEEDED",
+            error: "Monthly quota exceeded",
+            upgrade_url: "http://127.0.0.1/#pricing",
+            quota: { plan, used, limit: limit(), remaining: 0 },
+            plans: [{ product_id: "orangepeek_pro_monthly", name: "Pro", tier: "pro", amount_cents: 1200, currency: "USD" }],
+          });
+        }
+        used += 1;
+        const token = `tok_${used}_abcdef12`;
+        const sess = {
+          ok: true,
+          token,
+          status: "waiting_human",
+          target_id: body.target_id || "cloud-sandbox-auth",
+          target_title: body.window_title || "Cloud Sandbox",
+          mode: "cloud_sandbox",
+          reason: body.reason,
+          takeover_url: `http://127.0.0.1/s/${token}`,
+          expires_at: Date.now() + 300_000,
+          expires_in_seconds: plan === "pro" ? 1800 : 300,
+          watermark: plan === "free",
+          handoff_note: "",
+        };
+        sessions.set(token, sess);
+        return send(201, sess);
+      }
+      if (url.pathname.startsWith("/api/v1/sessions/") && url.pathname.endsWith("/cancel")) {
+        const tok = url.pathname.split("/")[4];
+        const s = sessions.get(tok);
+        if (!s) return send(404, { ok: false, error: "Not found" });
+        s.status = "revoked";
+        return send(200, { ok: true, session: s });
+      }
+      if (url.pathname.startsWith("/api/v1/sessions/")) {
+        const tok = url.pathname.split("/")[4];
+        const s = sessions.get(tok);
+        if (!s) return send(404, { ok: false, error: "Not found" });
+        return send(200, { ok: true, session: s });
+      }
+      if (url.pathname === "/api/v1/billing/redeem" && req.method === "POST") {
+        if (body.code !== "OPPRO-TEST-KEY1-2345") {
+          return send(404, { ok: false, code: "CODE_NOT_FOUND", error: "Invalid key" });
+        }
+        plan = "pro";
+        return send(200, {
+          ok: true,
+          message: "Upgraded to PRO",
+          quota: { plan, plan_name: "Pro", ym: "2026-12", used, limit: 100, remaining: 100 - used, max_ttl_seconds: 1800, max_hosts: 3, watermark: false, plan_expires_at: 0, plan_expires_at_iso: "", upgrade_url: "" },
+          order: { order_id: "ord_1", product_id: "orangepeek_pro_monthly", tier: "pro", amount_cents: 1200, currency: "USD", status: "PAID" },
+        });
+      }
+      return send(404, { ok: false, error: "Unknown route" });
+    });
+  });
+
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({
+        url: `http://127.0.0.1:${addr.port}`,
+        markCompleted: (token, note) => {
+          const s = sessions.get(token);
+          if (s) {
+            s.status = "completed";
+            s.handoff_note = note;
+          }
+        },
+        close: () => new Promise((r) => server.close(r)),
+      });
+    });
+  });
+}
+
+test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", async () => {
+  const stub = await startStubGateway();
+  const transport = new StdioClientTransport({
+    command: "node",
+    args: [DIST_BIN],
+    env: {
+      ...process.env,
+      ORANGE_PEEK_API_URL: stub.url,
+      ORANGE_PEEK_API_KEY: "test_key_placeholder",
+    },
+  });
+  const client = new Client({ name: "mcp-test-client", version: "1.0.0" });
+  try {
+    await client.connect(transport);
+
+    const listed = await client.listTools();
+    const names = listed.tools.map((t) => t.name).sort();
+    assert.deepEqual(names, [
+      "cancel_takeover",
+      "get_account_quota",
+      "get_takeover_status",
+      "list_remote_targets",
+      "redeem_license_key",
+      "request_human_takeover",
+    ]);
+
+    const tRes = await client.callTool({ name: "list_remote_targets", arguments: {} });
+    const tData = JSON.parse(tRes.content[0].text);
+    assert.equal(tData.ok, true);
+    assert.equal(tData.targets[0].target_id, "cloud-sandbox-auth");
+
+    const qRes = await client.callTool({ name: "get_account_quota", arguments: {} });
+    const qData = JSON.parse(qRes.content[0].text);
+    assert.equal(qData.quota.plan, "free");
+    assert.equal(qData.quota.limit, 3);
+
+    // Create 3 sessions (1..3)
+    const s1 = JSON.parse((await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 1" } })).content[0].text);
+    assert.equal(s1.status, "waiting_human");
+    stub.markCompleted(s1.token, "done");
+    const st1 = JSON.parse((await client.callTool({ name: "get_takeover_status", arguments: { token: s1.token } })).content[0].text);
+    assert.equal(st1.session.status, "completed");
+    assert.equal(st1.session.handoff_note, "done");
+
+    const s2 = JSON.parse((await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 2" } })).content[0].text);
+    const c2 = JSON.parse((await client.callTool({ name: "cancel_takeover", arguments: { token: s2.token } })).content[0].text);
+    assert.equal(c2.session.status, "revoked");
+
+    await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 3" } });
+
+    // 4th hits QUOTA_EXCEEDED
+    const s4Blocked = await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 4" } });
+    assert.equal(s4Blocked.isError, true);
+    assert.equal(JSON.parse(s4Blocked.content[0].text).code, "QUOTA_EXCEEDED");
+
+    // Redeem license key upgrades to Pro
+    const red = await client.callTool({ name: "redeem_license_key", arguments: { code: "OPPRO-TEST-KEY1-2345" } });
+    assert.equal(Boolean(red.isError), false);
+    assert.equal(JSON.parse(red.content[0].text).quota.plan, "pro");
+
+    // 4th now succeeds
+    const s4Ok = await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 4 unlocked" } });
+    assert.equal(Boolean(s4Ok.isError), false);
+    assert.equal(JSON.parse(s4Ok.content[0].text).watermark, false);
+
+    // Read quota resource
+    const resRead = await client.readResource({ uri: "orangepeek://quota" });
+    const qResource = JSON.parse(resRead.contents[0].text);
+    assert.equal(qResource.plan, "pro");
+  } finally {
+    await client.close();
+    await stub.close();
+  }
+});

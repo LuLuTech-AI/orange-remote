@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "orange-peek": {
+      "command": "node",
+      "args": ["/path/to/orange-peek-mcp/dist/index.js"],
+      "env": {
+        "ORANGE_PEEK_API_URL": "https://lulucli.com/peek"
+      }
+    }
+  }
+}
