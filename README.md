@@ -104,6 +104,7 @@ node dist/index.js doctor
 - **Cloud Gateway API:** `https://orangeremote.com/peek`
 - **Direct Streamable HTTP MCP:** `https://orangeremote.com/peek/mcp`
 - **MCP Discovery Server Card:** `https://orangeremote.com/.well-known/mcp/server-card.json`
+- **Glama MCP Directory & Inspector:** [`glama.ai/mcp/servers/LuLuTech-AI/orange-remote`](https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote) — browse tools, check quality score, and test online with MCP Inspector
 
 ### Client Configurations
 
