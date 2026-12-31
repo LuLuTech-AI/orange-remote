@@ -1,0 +1,24 @@
+# Smithery configuration for Orange Remote MCP
+# Docs: https://smithery.ai/docs/config
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required: []
+    properties:
+      orangeRemoteApiUrl:
+        type: string
+        default: "https://orangeremote.com/peek"
+        description: "Orange Remote Cloud Gateway base URL."
+      orangeRemoteApiKey:
+        type: string
+        description: "Optional Orange Remote API key for headless setups (create free key at https://orangeremote.com/account)."
+  commandFunction: |-
+    (config) => ({
+      command: "node",
+      args: ["dist/index.js"],
+      env: {
+        ORANGE_REMOTE_API_URL: config.orangeRemoteApiUrl || "https://orangeremote.com/peek",
+        ...(config.orangeRemoteApiKey ? { ORANGE_REMOTE_API_KEY: config.orangeRemoteApiKey } : {})
+      }
+    })

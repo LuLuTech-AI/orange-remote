@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LuLuTech-AI/orange-remote",
+  "title": "Orange Remote — Single-Window Human Takeover MCP",
+  "description": "One-time single-window HTTPS remote takeover links over MCP when Claude Code, Codex CLI, Cursor, or Antigravity hit login, 2FA, CAPTCHA, or payment approvals on Mac or Windows. Links burn permanently (HTTP 410 Gone).",
+  "repository": {
+    "url": "https://github.com/LuLuTech-AI/orange-remote",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://orangeremote.com",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://orangeremote.com/peek/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "orange-remote",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ORANGE_REMOTE_API_URL",
+          "description": "Orange Remote hosted gateway URL (defaults to https://orangeremote.com/peek)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ORANGE_REMOTE_API_KEY",
+          "description": "Optional Orange Remote API key for headless/CI environments when browser OAuth is unavailable",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

@@ -187,6 +187,7 @@ export class OrangePeekClient {
   }
 
   createTakeoverSession(input: {
+    host_id?: string;
     target_id?: string;
     window_title?: string;
     reason: string;

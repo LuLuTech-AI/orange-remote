@@ -19,7 +19,13 @@
     "unattended-agent",
     "2fa",
     "captcha",
-    "orange-remote"
+    "orange-remote",
+    "mcp-server",
+    "human-in-the-loop",
+    "antigravity",
+    "headless-mac-mini",
+    "macos",
+    "windows"
   ],
   "license": "Apache-2.0",
   "type": "module",
@@ -35,7 +41,10 @@
     "README.md",
     "README.zh-CN.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "server.json",
+    "smithery.yaml",
+    "glama.json"
   ],
   "engines": {
     "node": ">=20"

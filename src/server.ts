@@ -82,6 +82,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
     "Mint a short-lived, single-window remote takeover URL when blocked on login, 2FA, CAPTCHA, or payments. Automatically burns (HTTP 410) once the human clicks Complete & Hand Back to AI.",
     {
       reason: z.string().min(1).max(280).describe("Why human takeover is needed (shown to the user)."),
+      host_id: z.string().optional().describe("Host from list_remote_targets. Required when target IDs match on several computers."),
       target_id: z.string().optional().describe("Optional target_id from list_remote_targets."),
       window_title: z.string().max(120).optional().describe("Optional display title for the takeover card."),
       ttl_seconds: z.number().int().min(30).max(3600).optional().describe("Requested TTL (clamped to plan max)."),
@@ -100,6 +101,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
     async (args) => {
       try {
         const session = await client.createTakeoverSession({
+          host_id: args.host_id,
           target_id: args.target_id,
           window_title: args.window_title,
           reason: args.reason,

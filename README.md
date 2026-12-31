@@ -75,7 +75,7 @@ sequenceDiagram
 | MCP tool protocol (`request_human_takeover`) | ✅ | ❌ | ❌ | ❌ |
 | Built-in interactive Cloud Sandbox target | ✅ | ❌ | ❌ | ❌ |
 
-> Full deep-dive comparison: [orangeremote.com/compare/claude-code-remote-control](https://orangeremote.com/compare/claude-code-remote-control) · [vs Tailscale+SSH+tmux](https://orangeremote.com/compare/tailscale-ssh-tmux) · [vs Jump Desktop](https://orangeremote.com/compare/jump-desktop)
+> Deep-dive comparisons & troubleshooting: [vs Claude Code /rc](https://orangeremote.com/compare/claude-code-remote-control) · [vs Browserbase & Auth Your Agent](https://orangeremote.com/compare/browserbase-auth-your-agent) · [Fix "You must be logged in to use Remote Control"](https://orangeremote.com/blog/claude-code-you-must-be-logged-in-remote-control) · [Fix SSH OAuth/2FA Loops](https://orangeremote.com/blog/claude-code-oauth-login-loop-ssh-headless) · [HTTP 410 Security Model](https://orangeremote.com/blog/ai-agent-human-in-the-loop-security-http-410)
 
 ---
 
@@ -103,6 +103,7 @@ node dist/index.js doctor
 - **Official Website & Docs:** [`https://orangeremote.com`](https://orangeremote.com)
 - **Cloud Gateway API:** `https://orangeremote.com/peek`
 - **Direct Streamable HTTP MCP:** `https://orangeremote.com/peek/mcp`
+- **MCP Discovery Server Card:** `https://orangeremote.com/.well-known/mcp/server-card.json`
 
 ### Client Configurations
 
