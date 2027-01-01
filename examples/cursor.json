@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "orange-remote": {
-      "command": "node",
-      "args": ["/path/to/orange-remote/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "orange-remote"],
       "env": {
         "ORANGE_REMOTE_API_URL": "https://orangeremote.com/peek"
       }

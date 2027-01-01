@@ -1,124 +1,129 @@
 <div align="center">
 
-<img src="./assets/logo.png" alt="Orange Remote Logo" width="88" height="88" />
+<img src="./assets/logo.png" alt="Orange Remote" width="72" height="72" />
 
 # Orange Remote
 
-### Control Mac, Windows & AI Agents from Phone — One-Time Browser Takeover for Unattended Agents
-
-*When Claude Code, Codex, Cursor, or Antigravity hits a login screen, 2FA prompt, CAPTCHA, or payment approval, it sends you a single-window, one-time URL. Tap it on your phone, finish the step, and the link burns permanently (`HTTP 410 Gone`).*
+**One-time, single-window browser handoff for AI coding agents blocked on login, 2FA, or CAPTCHA.**
 
 <p align="center">
-  <a href="https://orangeremote.com"><img alt="Website" src="https://img.shields.io/badge/website-orangeremote.com-ff6b2b?style=flat-square&logo=safari&logoColor=white" /></a>
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" /></a>
-  <img alt="Node 20+" src="https://img.shields.io/badge/node-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" />
-  <a href="https://modelcontextprotocol.io"><img alt="MCP Compatible" src="https://img.shields.io/badge/MCP-compatible-6f42c1?style=flat-square" /></a>
-  <img alt="Prod Vulnerabilities" src="https://img.shields.io/badge/npm%20audit-0%20vulns-brightgreen?style=flat-square" />
+  <a href="https://www.npmjs.com/package/orange-remote"><img alt="npm" src="https://img.shields.io/npm/v/orange-remote?style=flat-square&color=c84b0e&label=npm" /></a>
+  <a href="https://github.com/LuLuTech-AI/orange-remote/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LuLuTech-AI/orange-remote/ci.yml?style=flat-square&label=CI" /></a>
+  <a href="https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote"><img alt="MCP Registry" src="https://img.shields.io/badge/MCP-com.orangeremote-6f42c1?style=flat-square" /></a>
+  <a href="./LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2b6cb0?style=flat-square" /></a>
+  <img alt="Node 20+" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square" />
 </p>
 
 <p align="center">
-  <a href="https://orangeremote.com"><strong>Website</strong></a> ·
+  <a href="https://orangeremote.com/#demo"><strong>Try Live Sandbox</strong></a> ·
+  <a href="#quickstart"><strong>Quickstart</strong></a> ·
+  <a href="#mcp-clients"><strong>MCP Clients</strong></a> ·
+  <a href="#security-model"><strong>Security</strong></a> ·
   <a href="https://orangeremote.com/docs/"><strong>Docs</strong></a> ·
-  <a href="https://orangeremote.com/compare/claude-code-remote-control"><strong>vs Claude Code /rc</strong></a> ·
   <a href="https://orangeremote.com/pricing"><strong>Pricing</strong></a> ·
-  <a href="./README.zh-CN.md"><strong>中文文档</strong></a>
+  <a href="./README.zh-CN.md"><strong>中文</strong></a>
 </p>
 
-<br />
+<img src="./assets/live-handoff-demo.gif" alt="Orange Remote end-to-end demo: Codex in Happy mints a public orangeremote.com link, human completes Windows 11 2FA from phone browser, taps Done, link burns with HTTP 410, and Codex resumes." width="920" />
 
-<img src="./assets/live-takeover-demo.png" alt="Orange Remote Live Browser Takeover from a Real Mac mini Host" width="880" />
-
-<sub>Real Mac mini (<code>iPhone 17 Pro</code>) live screen streamed through <code>https://orangeremote.com/peek</code> — zero desktop client required on the phone.</sub>
+<sub>Real end-to-end capture: Codex (via <a href="https://app.happy.engineering">Happy</a>) calls <code>request_human_takeover</code>, phone opens <code>orangeremote.com/peek/s/&lt;token&gt;</code> to finish Windows 11 2FA, taps <strong>Done</strong>, link burns to <code>HTTP 410 Gone</code>, and Codex resumes. <a href="https://orangeremote.com/#demo">Try the interactive Cloud Sandbox in 10 seconds</a> with zero install.</sub>
 
 </div>
 
----
+## Why this exists
 
-## Why? The "Unattended Agent Problem"
+Unattended coding agents on a Mac mini, Windows workstation, or headless SSH server can write code, run tests, and deploy until a browser hits an expired OAuth session, a 6-digit 2FA code, a CAPTCHA, or a checkout approval.
 
-Running AI coding agents 24/7 on a headless Mac mini or Windows PC is awesome — until the agent gets stuck on:
+Orange Remote is a thin MCP server that gives any agent a single escape hatch for those moments:
 
-- **OAuth / SSO login expired**
-- **2FA / SMS / Authenticator prompt**
-- **CAPTCHA / human verification**
-- **Checkout / payment confirmation**
+1. Your agent calls `request_human_takeover` and sends you a short-lived HTTPS link in whatever chat surface you already use (Claude Code, Codex, Cursor, Happy, cc-connect, Slack, Discord, Feishu, or SMS).
+2. You open the link in your phone browser with no client app installed, complete the login or 2FA inside that one window, and tap **Done**.
+3. The link permanently burns to `HTTP 410 Gone`, the gateway returns your optional handoff note, and your agent resumes on its own.
 
-Official remote-control features are locked to a single vendor, text-only, or don't support API Key / Bedrock / Vertex setups. **Orange Remote** gives *any* MCP-compatible agent a protocol-level escape hatch to hand you the exact window for 30 seconds — then burn the link immediately.
+## Step-by-step on your phone
+
+<p align="center">
+  <img src="./assets/handoff-flow-4up.png" alt="Four-step mobile handoff flow: 01 Agent sends one-time link, 02 Control window on phone over HTTPS, 03 Tap Done and link burns with HTTP 410, 04 Agent verifies status and resumes." width="920" />
+</p>
+
+<details>
+<summary>Protocol sequence diagram</summary>
 
 ```mermaid
 sequenceDiagram
-    participant A as AI Agent (Claude / Codex / Cursor)
+    participant A as AI Agent (Claude / Codex / Cursor / Happy)
     participant G as Orange Remote Gateway (orangeremote.com/peek)
-    participant U as Human (Any Mobile/Desktop Browser)
+    participant U as Human (Any Mobile or Desktop Browser)
 
     A->>G: request_human_takeover(target_id, reason)
     G-->>A: One-time URL (https://orangeremote.com/peek/s/...)
-    A->>U: Send link (Slack / Feishu / Discord / SMS / Chat)
-    U->>G: Open link on phone -> complete login / 2FA / CAPTCHA
-    U->>G: Tap "Complete & Hand Back to AI"
+    A->>U: Send link in existing chat
+    U->>G: Open link on phone and finish login / 2FA / CAPTCHA
+    U->>G: Tap Done
     G-->>U: Link permanently burned (HTTP 410 Gone)
     G-->>A: status = "completed" + handoff_note
-    A->>A: Resume autonomous task immediately
+    A->>A: Resume task
 ```
 
----
+</details>
 
-## Objective Comparison
+## Quickstart
 
-| Capability | **Orange Remote** | Claude Code `/remote-control` | Tailscale + SSH + tmux | Jump Desktop / Parsec |
-|---|:---:|:---:|:---:|:---:|
-| Works with API Key / Bedrock / Vertex | ✅ | ❌ | ✅ | ✅ |
-| Unified across Claude / Codex / Cursor / Antigravity | ✅ | ❌ Claude only | Manual | Manual |
-| Mac + Windows host support | ✅ | Terminal only | ✅ | ✅ |
-| Native browser screen view for login / 2FA / CAPTCHA | ✅ | ❌ Text only | ❌ Text only | ⚠️ Requires app install |
-| One-time URL that burns to `HTTP 410` after use | ✅ | ❌ | ❌ | ❌ |
-| MCP tool protocol (`request_human_takeover`) | ✅ | ❌ | ❌ | ❌ |
-| Built-in interactive Cloud Sandbox target | ✅ | ❌ | ❌ | ❌ |
+Want to see it work before installing anything? Open the hosted [Cloud Sandbox](https://orangeremote.com/#demo) in your browser to run a live 2FA handoff and inspect the `HTTP 410` burn.
 
-> Deep-dive comparisons & troubleshooting: [vs Claude Code /rc](https://orangeremote.com/compare/claude-code-remote-control) · [vs Browserbase & Auth Your Agent](https://orangeremote.com/compare/browserbase-auth-your-agent) · [Fix "You must be logged in to use Remote Control"](https://orangeremote.com/blog/claude-code-you-must-be-logged-in-remote-control) · [Fix SSH OAuth/2FA Loops](https://orangeremote.com/blog/claude-code-oauth-login-loop-ssh-headless) · [HTTP 410 Security Model](https://orangeremote.com/blog/ai-agent-human-in-the-loop-security-http-410)
+### Option 1: One-line installer (zero Node.js required)
 
----
-
-## 30-Second Quickstart
-
-Requires **Node.js 20+**.
+Installs `SKILL.md` and configures the hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) for Claude Code, Codex CLI, Cursor, and Antigravity without modifying conflicting entries.
 
 ```bash
-git clone https://github.com/LuLuTech-AI/orange-remote.git
-cd orange-remote
-npm install
-npm run build
-
-# Create a Free account (3 takeover sessions/mo + interactive Cloud Sandbox)
-node dist/index.js setup --email you@example.com
-
-# Verify gateway health, API key, targets, and remaining quota
-node dist/index.js doctor
+# macOS / Linux
+curl -fsSL https://orangeremote.com/install.sh | bash
 ```
 
-`setup` stores your key at `~/.orange-remote/config.json` (`0600` permissions) and prints copy-paste MCP snippets.
+```powershell
+# Windows PowerShell
+irm https://orangeremote.com/install.ps1 | iex
+```
 
-### Live Endpoints
+On headless Linux or SSH servers without a local browser, pass `--device-login` (or `-DeviceLogin` on Windows) to approve an 8-character code on your phone at `https://orangeremote.com/device`:
 
-- **Official Website & Docs:** [`https://orangeremote.com`](https://orangeremote.com)
-- **Cloud Gateway API:** `https://orangeremote.com/peek`
-- **Direct Streamable HTTP MCP:** `https://orangeremote.com/peek/mcp`
-- **MCP Discovery Server Card:** `https://orangeremote.com/.well-known/mcp/server-card.json`
-- **Glama MCP Directory & Inspector:** [`glama.ai/mcp/servers/LuLuTech-AI/orange-remote`](https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote) — browse tools, check quality score, and test online with MCP Inspector
+```bash
+curl -fsSL https://orangeremote.com/install.sh | bash -s -- --device-login
+```
 
-### Client Configurations
+### Option 2: `npx` stdio MCP (Node.js 20+)
 
-Ready-to-use templates live in [`examples/`](./examples):
+```bash
+# Create a free account (10 real-host handoffs/mo + unlimited Cloud Sandbox demos)
+npx -y orange-remote setup --email you@example.com
 
-<details>
-<summary><strong>Claude Code / Cursor / Claude Desktop (JSON)</strong></summary>
+# Check gateway health, saved key, online targets, and remaining quota
+npx -y orange-remote doctor
+```
+
+`setup` writes your API key to `~/.orange-remote/config.json` with `0600` permissions and prints copy-paste MCP client configs.
+
+### Option 3: Direct Streamable HTTP MCP
+
+If your MCP client supports remote Streamable HTTP servers, connect directly without running a local process:
+
+```text
+https://orangeremote.com/peek/mcp
+```
+
+## MCP clients
+
+Ready-to-use templates live in [`examples/`](./examples). Every client below works with API keys, AWS Bedrock, Google Vertex, or vendor subscriptions.
+
+<details open>
+<summary><strong>Claude Code, Cursor, or Claude Desktop (JSON)</strong></summary>
 
 ```json
 {
   "mcpServers": {
     "orange-remote": {
-      "command": "node",
-      "args": ["/absolute/path/to/orange-remote/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "orange-remote"],
       "env": {
         "ORANGE_REMOTE_API_URL": "https://orangeremote.com/peek"
       }
@@ -126,6 +131,7 @@ Ready-to-use templates live in [`examples/`](./examples):
   }
 }
 ```
+
 </details>
 
 <details>
@@ -133,91 +139,112 @@ Ready-to-use templates live in [`examples/`](./examples):
 
 ```toml
 [mcp_servers.orange-remote]
-command = "node"
-args = ["/absolute/path/to/orange-remote/dist/index.js"]
+command = "npx"
+args = ["-y", "orange-remote"]
 
 [mcp_servers.orange-remote.env]
 ORANGE_REMOTE_API_URL = "https://orangeremote.com/peek"
 ```
+
 </details>
 
-You can also set `ORANGE_REMOTE_API_KEY` via environment variable instead of the config file (legacy `ORANGE_PEEK_*` variables remain supported).
+<details>
+<summary><strong>Mobile agent hubs (Happy, cc-connect, OpenClaw, VibeTunnel)</strong></summary>
 
----
+Any mobile terminal or agent relay that runs Claude Code, Codex, or another MCP client picks up `orange-remote` automatically. When the agent hits a desktop login or 2FA prompt, it prints the one-time `orangeremote.com/peek/s/<token>` link directly in your mobile chat so you can tap it, complete the check, and jump back without installing a separate remote desktop client.
 
-## Screenshot Gallery (End-to-End Flow)
+See the integration guide: [GUI takeover for Happy and VibeTunnel](https://orangeremote.com/integrations/happy-vibetunnel-gui-takeover).
 
-<table>
-  <tr>
-    <td width="33%" align="center"><strong>1. Live Host Takeover</strong></td>
-    <td width="33%" align="center"><strong>2. 2FA Verified (Sandbox)</strong></td>
-    <td width="33%" align="center"><strong>3. One-Time Link Burned</strong></td>
-  </tr>
-  <tr>
-    <td><img src="./assets/live-takeover-demo.png" alt="Live Host Remote Takeover" /></td>
-    <td><img src="./assets/sandbox-2fa-verified.png" alt="2FA Verification Complete" /></td>
-    <td><img src="./assets/link-burned-410.png" alt="HTTP 410 Link Burned" /></td>
-  </tr>
-  <tr>
-    <td><sub>Real Mac mini frame stream &amp; remote input via browser — no client install needed.</sub></td>
-    <td><sub>Interactive Cloud Sandbox verifies OTP / login handoff flow in seconds.</sub></td>
-    <td><sub>Completing or revoking burns the token permanently (<code>HTTP 410 Gone</code>) with handoff note.</sub></td>
-  </tr>
-</table>
+</details>
 
----
+<details>
+<summary><strong>Run from local source (contributors)</strong></summary>
 
-## MCP Tools Reference
+```bash
+git clone https://github.com/LuLuTech-AI/orange-remote.git
+cd orange-remote
+npm install
+npm run build
+node dist/index.js setup --email you@example.com
+```
 
-| Tool | Description |
+</details>
+
+You can also pass `ORANGE_REMOTE_API_KEY` via environment variable in CI or headless environments (legacy `ORANGE_PEEK_*` variables remain supported).
+
+## How it compares
+
+Different tools solve different jobs. Orange Remote is built specifically for short, single-window human handoffs initiated by an AI agent over MCP.
+
+| Dimension | Orange Remote | Claude Code `/rc` | Tailscale + SSH + tmux | Parsec / Jump Desktop |
+|---|---|---|---|---|
+| Primary use | One-time GUI login/2FA handoffs from an agent | Remote terminal inside Claude Code | Full shell access over private mesh | Persistent full-desktop streaming |
+| Works with API Key / Bedrock / Vertex | Yes | No (Claude subscription login) | Yes | Yes |
+| Multi-agent support | Standard MCP (Claude, Codex, Cursor, Happy, etc.) | Claude Code only | Manual | Manual |
+| Mobile browser with no app install | Yes (HTTPS link) | Requires Claude app | Requires SSH + VPN app | Requires native remote app |
+| Access scope and expiry | Single window, burns to `HTTP 410` on Done | Full session | Full machine | Full desktop |
+| Safe dry-run target | Built-in Cloud Sandbox (zero quota cost) | None | None | None |
+
+Detailed write-ups: [vs Claude Code /rc](https://orangeremote.com/compare/claude-code-remote-control) · [vs Browserbase & Auth Your Agent](https://orangeremote.com/compare/browserbase-auth-your-agent) · [Fix "You must be logged in to use Remote Control"](https://orangeremote.com/blog/claude-code-you-must-be-logged-in-remote-control) · [Fix SSH OAuth/2FA loops](https://orangeremote.com/blog/claude-code-oauth-login-loop-ssh-headless)
+
+## MCP tools reference
+
+| Tool | What it does |
 |---|---|
-| `list_remote_targets` | Lists online hosts/windows bound to your account plus the built-in interactive Cloud Sandbox (`cloud-sandbox-auth`). |
+| `list_remote_targets` | Lists online hosts and windows bound to your account, plus the interactive Cloud Sandbox (`cloud-sandbox-auth`). |
 | `request_human_takeover` | Mints a short-lived one-time URL (`/s/<token>`). Supports `wait_for_completion` long-polling so your agent resumes automatically. |
-| `get_takeover_status` | Polls session status, `actions_count`, `handoff_note`, and remaining TTL (`wait_seconds` up to 60s). |
-| `cancel_takeover` | Immediately revokes and burns a takeover URL (`HTTP 410`). |
-| `get_account_quota` | Shows current plan tier, monthly sessions used/remaining, TTL cap, watermark status, and upgrade URL. |
-| `redeem_license_key` | Redeems a single-use Pro/Team license key (`OPPRO-...` / `OPTEAM-...`) to unlock quota instantly. |
+| `get_takeover_status` | Returns session state, `actions_count`, `handoff_note`, and remaining TTL (`wait_seconds` up to 60s). |
+| `cancel_takeover` | Immediately revokes an active link and burns it to `HTTP 410`. |
+| `get_account_quota` | Returns your current tier, monthly handoffs used and remaining, TTL cap, host limit, watermark state, and upgrade URL. |
+| `redeem_license_key` | Activates a single-use Pro or Team license key (`OPPRO-...` / `OPTEAM-...`) with no client restart. |
 
-Also exposes MCP resource **`orangeremote://quota`** returning live JSON quota state.
+The server also exposes the MCP resource **`orangeremote://quota`** returning live JSON quota state.
 
----
+## Security model
 
-## Open-Core Architecture
+- **Single-window isolation:** Each link scopes remote input to the requested window unless the human switches to full desktop.
+- **128-bit single-use tokens:** Links expire automatically at your plan's TTL cap.
+- **Immediate `HTTP 410 Gone` burn:** Completing, revoking, or expiring a session immediately closes the viewer page, state, stream, and input endpoints permanently.
+- **HTTPS-only client:** Refuses plain `http://` gateway URLs except `localhost`, `127.0.0.1`, and `::1` for local tests. Credentials are stored locally with mode `0600`.
+- **Automated leak scanner in CI:** `npm run check:leaks` scans every tracked file and full git history for secrets, private IPs, and developer home paths.
 
-This repository intentionally exposes **only** the thin MCP protocol wrapper and CLI bootstrap. It contains **zero** screen-capture, video-encoding, relay, or OS input-injection code.
+See [SECURITY.md](./SECURITY.md) for vulnerability reporting and [the HTTP 410 architecture note](https://orangeremote.com/blog/ai-agent-human-in-the-loop-security-http-410).
 
-| Layer | Visibility | In this repo? |
+## Open-core boundary
+
+This repository contains only the thin Apache-2.0 MCP wrapper and CLI bootstrap. Screen capture, video transport, relay infrastructure, and OS input injection live outside this repo.
+
+| Component | License / Visibility | In this repo |
 |---|---|---|
-| MCP stdio server (6 tools + `orangepeek://quota` resource) | **Open Source (Apache-2.0)** | ✅ Yes |
-| CLI bootstrap (`setup`, `doctor`, `plans`) | **Open Source (Apache-2.0)** | ✅ Yes |
-| Client configs (Claude Code, Codex, Cursor, Claude Desktop) | **Open Source (Apache-2.0)** | ✅ Yes |
-| Zero-leak static & git-history scanner (`npm run check:leaks`) | **Open Source (Apache-2.0)** | ✅ Yes |
-| Native macOS/Windows capture, UDP/FEC streaming & input injection | Proprietary Host Engine | ❌ No |
-| Hosted one-time URL viewer, relay, quota & billing gateway | Proprietary Cloud | ❌ No |
+| MCP stdio server (6 tools + `orangeremote://quota` resource) | Open source (Apache-2.0) | Yes |
+| CLI bootstrap (`setup`, `doctor`, `plans`) | Open source (Apache-2.0) | Yes |
+| Client templates (Claude Code, Codex, Cursor, Claude Desktop) | Open source (Apache-2.0) | Yes |
+| Static and git-history zero-leak scanner (`npm run check:leaks`) | Open source (Apache-2.0) | Yes |
+| Native macOS/Windows capture, streaming, and input injection | Proprietary host engine | No |
+| Hosted one-time URL viewer, relay, quota, and billing gateway | Proprietary cloud service | No |
 
----
+## Cloud gateway pricing (USD)
 
-## Cloud Gateway Pricing (USD)
+Cloud Sandbox demos (`cloud-sandbox-auth`) never consume monthly real-host quota.
 
-| Plan | Price | Monthly Sessions | Max Link TTL | Hosts | Watermark |
-|---|---:|---:|---:|---:|:---:|
-| **Free** | `$0` | 3 / mo | 5 min | 1 + Cloud Sandbox | Yes |
-| **Pro** | **`$12 / mo`** (`$99 / yr`) | 100 / mo | 30 min | 3 | Removed |
-| **Team** | **`$49 / mo`** | 1,000 / mo | 60 min | 15 | Removed |
+| Plan | Price | Monthly handoffs | Max link TTL | Online hosts | Viewer watermark |
+|---|---:|---:|---:|---:|---|
+| **Free** | `$0` | 10 / mo | 15 min | 1 + Cloud Sandbox | Shown |
+| **Pro** | **`$12 / mo`** (`$99 / yr`) | 100 / mo | 60 min | 3 | Removed |
+| **Team** | **`$49 / mo`** | 1,000 / mo | 120 min | 15 | Removed + priority support |
 
-Supports **crypto checkout (NOWPayments — live)**, **Stripe Checkout**, and instant single-use license keys. Manage plans at [**orangeremote.com/pricing**](https://orangeremote.com/pricing).
+Pay by card, Apple Pay, or Google Pay via Stripe, USDT / crypto via NOWPayments, or single-use license keys. Manage plans at [orangeremote.com/pricing](https://orangeremote.com/pricing).
 
----
+## Endpoints and directories
 
-## Security Model
+- **Website & Docs:** [orangeremote.com](https://orangeremote.com) · [orangeremote.com/docs](https://orangeremote.com/docs/)
+- **Streamable HTTP MCP:** `https://orangeremote.com/peek/mcp`
+- **MCP Discovery Card:** `https://orangeremote.com/.well-known/mcp/server-card.json`
+- **npm Package:** [npmjs.com/package/orange-remote](https://www.npmjs.com/package/orange-remote)
+- **Official MCP Registry:** `com.orangeremote/orange-remote`
+- **Glama Directory & Inspector:** [glama.ai/mcp/servers/LuLuTech-AI/orange-remote](https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote)
 
-- **128-bit single-use tokens**: Strictly clamped to your plan's maximum TTL.
-- **Immediate link burn**: Completing, revoking, or expiring a session immediately switches `/s/<token>`, state, frame, stream, and input endpoints to **`HTTP 410 Gone`**.
-- **HTTPS-only client**: Rejects plain `http://` URLs except `localhost` / `127.0.0.1` / `::1` for local testing.
-- **Automated zero-leak CI**: Run `npm run check:leaks` anytime to scan every file and full git history for secrets, private IPs, local paths, or proprietary identifiers.
-- Report vulnerabilities via [SECURITY.md](./SECURITY.md).
-
-## Development & Verification
+## Development and verification
 
 ```bash
 npm run typecheck
@@ -229,4 +256,4 @@ npm audit --omit=dev
 
 ## License
 
-Apache License 2.0 — see [LICENSE](./LICENSE).
+Apache License 2.0. See [LICENSE](./LICENSE).
