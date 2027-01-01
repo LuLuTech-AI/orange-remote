@@ -4,7 +4,7 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.0";
+export const SERVER_VERSION = "0.1.1";
 
 function formatError(err: unknown) {
   if (err instanceof QuotaExceededError) {

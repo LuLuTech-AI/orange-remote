@@ -1,13 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.LuLuTech-AI/orange-remote",
+  "name": "com.orangeremote/orange-remote",
   "title": "Orange Remote — Single-Window Human Takeover MCP",
-  "description": "One-time single-window HTTPS remote takeover links over MCP when Claude Code, Codex CLI, Cursor, or Antigravity hit login, 2FA, CAPTCHA, or payment approvals on Mac or Windows. Links burn permanently (HTTP 410 Gone).",
+  "description": "One-time single-window HTTPS takeover links for AI agents blocked on login, 2FA, or approvals.",
+  "icons": [
+    {
+      "src": "https://orangeremote.com/assets/logo.png",
+      "mimeType": "image/png"
+    }
+  ],
   "repository": {
     "url": "https://github.com/LuLuTech-AI/orange-remote",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://orangeremote.com",
   "remotes": [
     {
@@ -19,7 +25,7 @@
     {
       "registryType": "npm",
       "identifier": "orange-remote",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       },
