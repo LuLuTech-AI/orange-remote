@@ -154,3 +154,28 @@ jobs:
         run: |
           test -f "./pack-out/${TARBALL_NAME}"
           npm publish "./pack-out/${TARBALL_NAME}" --provenance --access public
+
+  github-release:
+    needs: [verify-and-pack, publish]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure GitHub Release exists for tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          PKG_VER: ${{ needs.verify-and-pack.outputs.package_version }}
+        run: |
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG_NAME} already exists; skipping."
+            exit 0
+          fi
+          gh release create "${TAG_NAME}" \
+            --title "Orange Remote MCP ${TAG_NAME}" \
+            --generate-notes \
+            --notes "Published \`orange-remote@${PKG_VER}\` to npm with OIDC Trusted Publishing provenance. See [README.md](https://github.com/LuLuTech-AI/orange-remote/blob/${TAG_NAME}/README.md) and https://orangeremote.com/SKILL.md."

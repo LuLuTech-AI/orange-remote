@@ -64,6 +64,21 @@ async function cmdSetup(flags: Record<string, string | boolean>): Promise<void> 
   if (customCfg && customCfg.trim()) {
     snippetEnv.ORANGE_REMOTE_CONFIG_PATH = customCfg.trim();
   }
+  const mcpConfig = {
+    mcpServers: {
+      "orange-remote": {
+        command: "node",
+        args: [selfBin],
+        env: snippetEnv,
+      },
+    },
+  };
+  const siteBase = apiUrl.endsWith("/peek") ? apiUrl.slice(0, -"/peek".length) : "https://orangeremote.com";
+  const nonDefaultSite = siteBase !== "https://orangeremote.com";
+  const nonDefaultApi = apiUrl !== DEFAULT_API_URL;
+  const shServerFlag = nonDefaultSite ? ` --server '${siteBase}'` : "";
+  const psServerFlag = nonDefaultSite ? ` -Server '${siteBase}'` : "";
+  const apiFlag = nonDefaultApi ? ` --api-url '${apiUrl}'` : "";
   console.log(
     JSON.stringify(
       {
@@ -74,14 +89,15 @@ async function cmdSetup(flags: Record<string, string | boolean>): Promise<void> 
         api_key_prefix: `${res.api_key.slice(0, 14)}...`,
         quota: res.quota,
         mcp_endpoint: res.mcp_endpoint,
-        claude_code_config: {
-          mcpServers: {
-            "orange-remote": {
-              command: "node",
-              args: [selfBin],
-              env: snippetEnv,
-            },
-          },
+        mcp_config: mcpConfig,
+        claude_code_config: mcpConfig,
+        next_steps: {
+          pair_computer_note:
+            "Pair this computer while at your desk so any MCP AI agent can send you a one-time phone takeover link later, then run a live phone verification check.",
+          macos_command: `curl -fsSL ${siteBase}/install.sh | bash -s -- --client none --with-connector${shServerFlag} && env -u ORANGE_REMOTE_API_KEY -u ORANGE_PEEK_API_KEY ~/.local/bin/orange-peek-connector --driver peekd${apiFlag} --login --setup-app`,
+          windows_command: `& ([scriptblock]::Create((irm ${siteBase}/install.ps1))) -Client none -WithConnector${psServerFlag}; powershell -NoProfile -Command 'Remove-Item Env:ORANGE_REMOTE_API_KEY,Env:ORANGE_PEEK_API_KEY -EA SilentlyContinue; orange-peek-connector.exe --driver peekd${apiFlag} --login'`,
+          account_url: `${siteBase}/account`,
+          skill_url: `${siteBase}/SKILL.md`,
         },
       },
       null,
@@ -101,10 +117,19 @@ async function cmdDoctor(): Promise<void> {
   };
   if (client.apiKey) {
     const account = await client.getAccount();
-    const targets = await client.listTargets();
+    const targetsRes = await client.listTargetsResponse();
     out.email = account.email;
     out.quota = account.quota;
-    out.targets = targets;
+    out.targets = targetsRes.targets;
+    if (typeof targetsRes.online_real_hosts === "number") {
+      out.online_real_hosts = targetsRes.online_real_hosts;
+    }
+    if (typeof targetsRes.paired_real_hosts === "number") {
+      out.paired_real_hosts = targetsRes.paired_real_hosts;
+    }
+    if (targetsRes.host_setup) {
+      out.host_setup = targetsRes.host_setup;
+    }
   }
   console.log(JSON.stringify(out, null, 2));
 }

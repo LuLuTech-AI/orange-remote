@@ -4,7 +4,7 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.3";
+export const SERVER_VERSION = "0.1.4";
 
 function formatError(err: unknown) {
   if (err instanceof QuotaExceededError) {
@@ -63,13 +63,13 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
 
   server.tool(
     "list_remote_targets",
-    "List online remote hosts/windows and the built-in interactive Cloud Sandbox target available for one-time human takeover.",
+    "List online remote hosts/windows bound to your account plus the built-in interactive Cloud Sandbox target. When online_real_hosts is 0, also returns a platform-agnostic host_setup guide (no_paired_host / hosts_offline / hosts_without_targets); ask for explicit user consent before running a host connector, and once a computer is online offer an immediate live phone verification URL via request_human_takeover.",
     {},
     async () => {
       try {
-        const targets = await client.listTargets();
+        const res = await client.listTargetsResponse();
         return {
-          content: [{ type: "text", text: JSON.stringify({ ok: true, targets }, null, 2) }],
+          content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
         };
       } catch (err) {
         return formatError(err);
@@ -79,7 +79,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
 
   server.tool(
     "request_human_takeover",
-    "Mint a short-lived, single-window remote takeover URL when blocked on login, 2FA, CAPTCHA, or payments. Automatically burns (HTTP 410) once the human clicks Complete & Hand Back to AI.",
+    "Mint a short-lived one-time HTTPS remote takeover URL for any MCP-compatible AI agent blocked on login, 2FA, CAPTCHA, or desktop popups — or to give the user an immediate live phone verification link (e.g., ttl_seconds: 300) right after pairing a computer. Links permanently burn to HTTP 410 Gone once the user clicks Complete & Hand Back to AI.",
     {
       reason: z.string().min(1).max(280).describe("Why human takeover is needed (shown to the user)."),
       host_id: z.string().optional().describe("Host from list_remote_targets. Required when target IDs match on several computers."),

@@ -18,6 +18,26 @@ export interface RemoteTarget {
   last_seen_ms_ago: number;
 }
 
+export interface HostSetupHint {
+  status: "no_paired_host" | "hosts_offline" | "hosts_without_targets" | string;
+  message: string;
+  macos_command: string;
+  windows_command: string;
+  linux_note: string;
+  scope_note: string;
+  account_url: string;
+  macos_docs_url: string;
+  windows_docs_url: string;
+}
+
+export interface TargetsResponse {
+  ok: boolean;
+  targets: RemoteTarget[];
+  online_real_hosts?: number;
+  paired_real_hosts?: number;
+  host_setup?: HostSetupHint;
+}
+
 export interface QuotaStatus {
   plan: "free" | "pro" | "team" | string;
   plan_name: string;
@@ -69,6 +89,7 @@ export interface TakeoverSession {
   completed_at?: number | null;
   completed_at_iso?: string;
   quota?: QuotaStatus;
+  note?: string;
   plain_text?: string;
   og?: {
     title: string;
@@ -128,7 +149,9 @@ export class OrangePeekError extends Error {
 }
 
 export class AuthRequiredError extends OrangePeekError {
-  constructor(message = "Orange Remote API key is missing or invalid. Run `orange-remote setup` first.") {
+  constructor(
+    message = "Orange Remote credentials are missing or invalid. Sign in via your MCP client's browser OAuth flow, run `curl -fsSL https://orangeremote.com/install.sh | bash`, or run `orange-remote setup --email you@example.com`.",
+  ) {
     super(message, 401, "AUTH_REQUIRED");
     this.name = "AuthRequiredError";
   }

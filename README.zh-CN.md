@@ -33,11 +33,21 @@
   <img src="./assets/handoff-flow-4up.png" alt="手机端四步接管流程：1. Agent 发出一次性链接 2. 手机 HTTPS 直接操作窗口 3. 点击 Done 触发 HTTP 410 销毁 4. Agent 确认并继续任务" width="920" />
 </p>
 
-## 30 秒快速接入
+## 三步快速上手（100% 平台无关，适配任意 MCP AI 工具）
 
-### 方式一：一行安装（零 Node.js 依赖，推荐）
+### 最省心方式：直接复制一句话发给你的 AI 工具
 
-自动安装 `SKILL.md` 并为 Claude Code、Codex CLI、Cursor、Antigravity 配置托管 Streamable HTTP MCP（`https://orangeremote.com/peek/mcp`）：
+适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）：
+
+```text
+按 https://orangeremote.com/SKILL.md 把 Orange Remote MCP（https://orangeremote.com/peek/mcp）接到当前 AI 客户端，调 list_remote_targets 检查状态；如果还没绑定真实电脑，先征得我同意帮我一步绑定这台电脑（macOS --login --setup-app 或 Windows 连接器），绑好后当场给我发一条实时手机远控验证链接。
+```
+
+### 第 1 步：接入 MCP（任选其一）
+
+**方式一：一行安装（零 Node.js 依赖，推荐）**
+
+自动安装 `SKILL.md` 并为当前客户端配置托管 Streamable HTTP MCP（`https://orangeremote.com/peek/mcp`）：
 
 ```bash
 # macOS / Linux
@@ -51,19 +61,45 @@ irm https://orangeremote.com/install.ps1 | iex
 
 无本地浏览器的 Linux / SSH 服务器可追加 `--device-login`（Windows 为 `-DeviceLogin`），直接在手机浏览器打开 `https://orangeremote.com/device` 输入 8 位授权码完成绑定。
 
-### 方式二：`npx` 本地 stdio MCP（Node.js 20+）
+**方式二：`npx` 本地 stdio MCP（Node.js 20+）**
 
 ```bash
-# 创建免费账号（每月 10 次真机接管 + 不计入额度的云端沙盒体验）
+# 创建免费账号（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
 npx -y orange-remote setup --email you@example.com
 
-# 检查网关连通性、API Key、在线目标与剩余额度
+# 检查网关连通性、API Key、在线主机/目标、host_setup 绑机提示与剩余额度
 npx -y orange-remote doctor
 ```
 
-### 方式三：直连 Streamable HTTP MCP
+**方式三：直连 Streamable HTTP MCP**
 
 支持远程 Streamable HTTP 的 MCP 客户端可直接连接：`https://orangeremote.com/peek/mcp`。
+
+### 第 2 步：在电脑旁一步绑定本机
+
+只装 MCP 时默认仅有云端演示沙盒（`cloud-sandbox-auth`）。要在出门用手机时一键远控自己的电脑，人在电脑旁时顺手完成一次绑定即可（登录后也可在 [`https://orangeremote.com/account`](https://orangeremote.com/account) 的 **Step 2 · Pair this computer** 卡片直接一键复制对应系统的命令）：
+
+```bash
+# macOS — 一步到位：设备码配对 + 安装开机常驻 LaunchAgent + 弹出录屏/辅助功能权限引导
+curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with-connector \
+  && env -u ORANGE_REMOTE_API_KEY -u ORANGE_PEEK_API_KEY ~/.local/bin/orange-peek-connector --driver peekd --login --setup-app
+```
+
+<sub>macOS 若只想共享单个窗口而非整个桌面，在 `--login` 前加 `--window-id <窗口ID>` 即可。</sub>
+
+```powershell
+# Windows PowerShell — 设备码配对（全桌面，按 Ctrl+C 随时停止）
+& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Client none -WithConnector; powershell -NoProfile -Command 'Remove-Item Env:ORANGE_REMOTE_API_KEY,Env:ORANGE_PEEK_API_KEY -EA SilentlyContinue; orange-peek-connector.exe --driver peekd --login'
+```
+
+<sub>Linux 暂不支持作为桌面宿主机，可把 Mac 或 Windows 电脑绑到同一账号下，Linux 上的 AI 依然可以随时向那台电脑发起手机接管。</sub>
+
+### 第 3 步：绑好当场在手机点开实时验收链接
+
+绑定上线后，让 AI 调一次 `list_remote_targets` 确认机器在线，并当场调用 `request_human_takeover`（`ttl_seconds: 300`）甩出一条真实可点开的 `https://orangeremote.com/peek/s/...` 链接。手机直接点开确认画面与操控正常，点 **Done** 后链接立刻返回 `HTTP 410 Gone` 永久销毁。
+
+- 官方 Agent 指引：[`https://orangeremote.com/SKILL.md`](https://orangeremote.com/SKILL.md)
+- 管理已绑定电脑与额度：[`https://orangeremote.com/account`](https://orangeremote.com/account)
 
 ## 开源边界（Open-Core）
 

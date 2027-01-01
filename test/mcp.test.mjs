@@ -55,8 +55,11 @@ test("setup CLI preserves ORANGE_REMOTE_CONFIG_PATH in generated MCP config", as
     );
     const parsed = JSON.parse(stdout);
     assert.equal(parsed.ok, true);
+    assert.equal(parsed.mcp_config.mcpServers["orange-remote"].env.ORANGE_REMOTE_CONFIG_PATH, cfgPath);
     assert.equal(parsed.claude_code_config.mcpServers["orange-remote"].env.ORANGE_REMOTE_CONFIG_PATH, cfgPath);
     assert.equal(parsed.claude_code_config.mcpServers["orange-remote"].env.ORANGE_REMOTE_API_URL, stub.url);
+    assert.match(parsed.next_steps.macos_command, /--login --setup-app/);
+    assert.match(parsed.next_steps.windows_command, /orange-peek-connector\.exe/);
   } finally {
     await stub.close();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -145,6 +148,8 @@ function startStubGateway() {
       if (url.pathname === "/api/v1/targets") {
         return send(200, {
           ok: true,
+          online_real_hosts: 0,
+          paired_real_hosts: 0,
           targets: [
             {
               target_id: "cloud-sandbox-auth",
@@ -158,6 +163,17 @@ function startStubGateway() {
               last_seen_ms_ago: 0,
             },
           ],
+          host_setup: {
+            status: "no_paired_host",
+            message: "No real computer is paired yet.",
+            macos_command: "curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with-connector && env -u ORANGE_REMOTE_API_KEY -u ORANGE_PEEK_API_KEY ~/.local/bin/orange-peek-connector --driver peekd --login --setup-app",
+            windows_command: "& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Client none -WithConnector; powershell -NoProfile -Command 'Remove-Item Env:ORANGE_REMOTE_API_KEY,Env:ORANGE_PEEK_API_KEY -EA SilentlyContinue; orange-peek-connector.exe --driver peekd --login'",
+            linux_note: "Pair a macOS or Windows computer to the same account.",
+            scope_note: "Pass --window-id <id> on macOS for single-window isolation.",
+            account_url: "https://orangeremote.com/account",
+            macos_docs_url: "https://orangeremote.com/docs/macos-headless",
+            windows_docs_url: "https://orangeremote.com/docs/windows-host",
+          },
         });
       }
       if (url.pathname === "/api/v1/sessions" && req.method === "POST") {
@@ -186,6 +202,7 @@ function startStubGateway() {
           expires_in_seconds: plan === "pro" ? 3600 : 300,
           watermark: plan === "free",
           handoff_note: "",
+          ...(body.target_id ? {} : { note: "No real computer target was specified; fell back to Cloud Sandbox." }),
         };
         sessions.set(token, sess);
         return send(201, sess);
@@ -267,6 +284,10 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     const tData = JSON.parse(tRes.content[0].text);
     assert.equal(tData.ok, true);
     assert.equal(tData.targets[0].target_id, "cloud-sandbox-auth");
+    assert.equal(tData.online_real_hosts, 0);
+    assert.equal(tData.paired_real_hosts, 0);
+    assert.equal(tData.host_setup.status, "no_paired_host");
+    assert.match(tData.host_setup.macos_command, /--login --setup-app/);
 
     const qRes = await client.callTool({ name: "get_account_quota", arguments: {} });
     const qData = JSON.parse(qRes.content[0].text);
@@ -276,6 +297,7 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     // Create 3 sessions (1..3)
     const s1 = JSON.parse((await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 1" } })).content[0].text);
     assert.equal(s1.status, "waiting_human");
+    assert.match(s1.note, /Cloud Sandbox/);
     stub.markCompleted(s1.token, "done");
     const st1 = JSON.parse((await client.callTool({ name: "get_takeover_status", arguments: { token: s1.token } })).content[0].text);
     assert.equal(st1.session.status, "completed");
@@ -334,6 +356,8 @@ test("legacy ORANGE_PEEK_API_URL and ORANGE_PEEK_API_KEY env fallback remains su
     assert.equal(parsed.ok, true);
     assert.equal(parsed.api_url, stub.url);
     assert.equal(parsed.has_api_key, true);
+    assert.equal(parsed.online_real_hosts, 0);
+    assert.equal(parsed.host_setup.status, "no_paired_host");
   } finally {
     await stub.close();
   }
@@ -349,9 +373,13 @@ test("package metadata, server.json, CLI --version, and README pricing stay alig
 
   const readmeEn = fs.readFileSync(path.resolve("README.md"), "utf8");
   const readmeZh = fs.readFileSync(path.resolve("README.zh-CN.md"), "utf8");
+  assert.match(readmeEn, /--login --setup-app/);
+  assert.match(readmeEn, /request_human_takeover/);
   assert.match(readmeEn, /500 \/ mo/);
   assert.match(readmeEn, /Unlimited \(fair use\)/);
   assert.doesNotMatch(readmeEn, /NOWPayments|USDT|Apple Pay|Google Pay|100 \/ mo|1,000 \/ mo/i);
+  assert.match(readmeZh, /--login --setup-app/);
+  assert.match(readmeZh, /request_human_takeover/);
   assert.match(readmeZh, /500 次 \/ 月/);
   assert.match(readmeZh, /不限次（合理使用）/);
   assert.doesNotMatch(readmeZh, /NOWPayments|USDT|Apple Pay|Google Pay|100 次 \/ 月|1,000 次 \/ 月/i);

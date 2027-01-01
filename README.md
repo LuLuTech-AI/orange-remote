@@ -67,13 +67,23 @@ sequenceDiagram
 
 </details>
 
-## Quickstart
+## Quickstart (3 steps, works with any MCP AI agent)
 
 Want to see it work before installing anything? Open the hosted [Cloud Sandbox](https://orangeremote.com/#demo) in your browser to run a live 2FA handoff and inspect the `HTTP 410` burn.
 
-### Option 1: One-line installer (zero Node.js required)
+### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Installs `SKILL.md` and configures the hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) for Claude Code, Codex CLI, Cursor, and Antigravity without modifying conflicting entries.
+Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts):
+
+```text
+Follow https://orangeremote.com/SKILL.md to connect Orange Remote MCP (https://orangeremote.com/peek/mcp) in my current client, verify targets with list_remote_targets, and if no real computer is paired yet, ask for my confirmation to pair this computer (macOS --login --setup-app or Windows connector) and then send me a live one-time phone verification URL so I can test it right now.
+```
+
+### Step 1: Connect MCP (choose one)
+
+**Option A — One-line installer (zero Node.js required)**
+
+Installs `SKILL.md` and configures the hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) while keeping existing entries intact:
 
 ```bash
 # macOS / Linux
@@ -91,25 +101,51 @@ On headless Linux or SSH servers without a local browser, pass `--device-login` 
 curl -fsSL https://orangeremote.com/install.sh | bash -s -- --device-login
 ```
 
-### Option 2: `npx` stdio MCP (Node.js 20+)
+**Option B — `npx` stdio MCP (Node.js 20+)**
 
 ```bash
-# Create a free account (10 real-host handoffs/mo + unlimited Cloud Sandbox demos)
+# Create a free account (10 real-host handoffs/mo + Cloud Sandbox demos)
 npx -y orange-remote setup --email you@example.com
 
-# Check gateway health, saved key, online targets, and remaining quota
+# Check gateway health, saved key, online hosts/targets, host_setup hints, and quota
 npx -y orange-remote doctor
 ```
 
-`setup` writes your API key to `~/.orange-remote/config.json` with `0600` permissions and prints copy-paste MCP client configs.
+`setup` writes your API key to `~/.orange-remote/config.json` with `0600` permissions and prints copy-paste MCP client configs plus next-step computer pairing commands.
 
-### Option 3: Direct Streamable HTTP MCP
+**Option C — Direct Streamable HTTP MCP**
 
 If your MCP client supports remote Streamable HTTP servers, connect directly without running a local process:
 
 ```text
 https://orangeremote.com/peek/mcp
 ```
+
+### Step 2: Pair this computer while at your desk
+
+Installing MCP alone only connects your AI client (with the built-in `cloud-sandbox-auth` demo). To remote-control this Mac or Windows computer from your phone later, pair it once while you are in front of the screen (or copy the OS-matched command from the **Step 2 · Pair this computer** card at [`https://orangeremote.com/account`](https://orangeremote.com/account)):
+
+```bash
+# macOS — one step: device-code pair + background LaunchAgent + Screen Recording & Accessibility permission guide
+curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with-connector \
+  && env -u ORANGE_REMOTE_API_KEY -u ORANGE_PEEK_API_KEY ~/.local/bin/orange-peek-connector --driver peekd --login --setup-app
+```
+
+<sub>Add `--window-id <numeric_id>` before `--login` on macOS to limit sharing to a single window instead of the full desktop.</sub>
+
+```powershell
+# Windows PowerShell — device-code pair (full desktop; press Ctrl+C anytime to stop)
+& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Client none -WithConnector; powershell -NoProfile -Command 'Remove-Item Env:ORANGE_REMOTE_API_KEY,Env:ORANGE_PEEK_API_KEY -EA SilentlyContinue; orange-peek-connector.exe --driver peekd --login'
+```
+
+<sub>Linux GUI hosting is not supported yet — pair a Mac or Windows computer to the same Orange Remote account and AI agents running on Linux can still request phone handoffs to it.</sub>
+
+### Step 3: Instant phone verification URL
+
+Once paired, ask your AI agent to run `list_remote_targets` and mint an immediate verification link (`request_human_takeover` with `ttl_seconds: 300`). Open the `https://orangeremote.com/peek/s/...` link on your phone, confirm you see and can control the screen, then tap **Done** — the link immediately burns to `HTTP 410 Gone`.
+
+- Official agent guide: [`https://orangeremote.com/SKILL.md`](https://orangeremote.com/SKILL.md)
+- Manage paired computers & billing: [`https://orangeremote.com/account`](https://orangeremote.com/account)
 
 ## MCP clients
 
@@ -191,8 +227,8 @@ Detailed write-ups: [vs Claude Code /rc](https://orangeremote.com/compare/claude
 
 | Tool | What it does |
 |---|---|
-| `list_remote_targets` | Lists online hosts and windows bound to your account, plus the interactive Cloud Sandbox (`cloud-sandbox-auth`). |
-| `request_human_takeover` | Mints a short-lived one-time URL (`/s/<token>`). Supports `wait_for_completion` long-polling so your agent resumes automatically. |
+| `list_remote_targets` | Lists online hosts and windows bound to your account plus the interactive Cloud Sandbox (`cloud-sandbox-auth`). When `online_real_hosts` is `0`, also returns structured `host_setup` pairing/resume commands (`no_paired_host`, `hosts_offline`, `hosts_without_targets`). |
+| `request_human_takeover` | Mints a short-lived one-time URL (`/s/<token>`) for login/2FA/CAPTCHA handoffs or an immediate post-pairing phone verification link. Supports `wait_for_completion` long-polling and burns permanently to `HTTP 410` on Done. |
 | `get_takeover_status` | Returns session state, `actions_count`, `handoff_note`, and remaining TTL (`wait_seconds` up to 60s). |
 | `cancel_takeover` | Immediately revokes an active link and burns it to `HTTP 410`. |
 | `get_account_quota` | Returns your current tier, monthly handoffs used and remaining, TTL cap, host limit, watermark state, and upgrade URL. |

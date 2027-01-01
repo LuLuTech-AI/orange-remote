@@ -13,6 +13,7 @@ import {
   RemoteTarget,
   SessionExpiredError,
   TakeoverSession,
+  TargetsResponse,
 } from "./protocol.js";
 
 export const DEFAULT_API_URL = "https://orangeremote.com/peek";
@@ -181,9 +182,20 @@ export class OrangePeekClient {
     return this.request("/api/v1/account");
   }
 
+  async listTargetsResponse(): Promise<TargetsResponse> {
+    const res = await this.request<TargetsResponse>("/api/v1/targets");
+    return {
+      ok: res.ok !== false,
+      targets: Array.isArray(res.targets) ? res.targets : [],
+      ...(typeof res.online_real_hosts === "number" ? { online_real_hosts: res.online_real_hosts } : {}),
+      ...(typeof res.paired_real_hosts === "number" ? { paired_real_hosts: res.paired_real_hosts } : {}),
+      ...(res.host_setup ? { host_setup: res.host_setup } : {}),
+    };
+  }
+
   async listTargets(): Promise<RemoteTarget[]> {
-    const res = await this.request<{ ok: boolean; targets: RemoteTarget[] }>("/api/v1/targets");
-    return res.targets ?? [];
+    const res = await this.listTargetsResponse();
+    return res.targets;
   }
 
   createTakeoverSession(input: {

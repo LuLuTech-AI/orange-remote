@@ -1,7 +1,7 @@
 {
   "name": "orange-remote",
-  "version": "0.1.3",
-  "description": "Orange Remote — thin open-source MCP server that lets AI agents (Claude Code, Codex, Cursor, Antigravity) mint one-time, single-window browser takeover URLs when blocked on login, 2FA, CAPTCHA, or payments.",
+  "version": "0.1.4",
+  "description": "Orange Remote — thin open-source MCP server that lets any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, etc.) mint one-time browser takeover URLs when blocked on login, 2FA, CAPTCHA, or desktop popups.",
   "homepage": "https://orangeremote.com",
   "repository": {
     "type": "git",
