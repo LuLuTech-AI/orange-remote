@@ -230,10 +230,10 @@ Cloud Sandbox demos (`cloud-sandbox-auth`) never consume monthly real-host quota
 | Plan | Price | Monthly handoffs | Max link TTL | Online hosts | Viewer watermark |
 |---|---:|---:|---:|---:|---|
 | **Free** | `$0` | 10 / mo | 15 min | 1 + Cloud Sandbox | Shown |
-| **Pro** | **`$12 / mo`** (`$99 / yr`) | 100 / mo | 60 min | 3 | Removed |
-| **Team** | **`$49 / mo`** | 1,000 / mo | 120 min | 15 | Removed + priority support |
+| **Pro** | **`$12 / mo`** (`$99 / yr`) | 500 / mo | 60 min | 3 | Removed |
+| **Team** | **`$49 / mo`** | Unlimited (fair use) | 120 min | 15 | Removed + priority support |
 
-Pay by card, Apple Pay, or Google Pay via Stripe, USDT / crypto via NOWPayments, or single-use license keys. Manage plans at [orangeremote.com/pricing](https://orangeremote.com/pricing).
+Pay with Stripe Checkout (auto-renewing subscription, cancel anytime) or redeem a single-use license key. Manage plans at [orangeremote.com/pricing](https://orangeremote.com/pricing).
 
 ## Endpoints and directories
 

@@ -25,6 +25,7 @@ export interface QuotaStatus {
   used: number;
   limit: number;
   remaining: number;
+  fair_use_unlimited?: boolean;
   max_ttl_seconds: number;
   max_hosts: number;
   watermark: boolean;
@@ -41,6 +42,7 @@ export interface BillingPlan {
   currency: string;
   duration_days: number;
   monthly_sessions: number;
+  fair_use_unlimited?: boolean;
   max_ttl_seconds: number;
   max_hosts: number;
   watermark: boolean;

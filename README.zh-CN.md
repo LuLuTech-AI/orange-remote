@@ -85,10 +85,10 @@ npx -y orange-remote doctor
 | 套餐 | 价格 | 每月接管次数 | 单链最长有效时间 | 在线主机数 | 观看端水印 |
 |---|---:|---:|---:|---:|---|
 | **Free** | `$0` | 10 次 / 月 | 15 分钟 | 1 台 + 云端沙盒 | 显示 |
-| **Pro** | **`$12 / 月`**（年付 `$99`） | 100 次 / 月 | 60 分钟 | 3 台 | 去除 |
-| **Team** | **`$49 / 月`** | 1,000 次 / 月 | 120 分钟 | 15 台 | 去除 + 优先支持 |
+| **Pro** | **`$12 / 月`**（年付 `$99`） | 500 次 / 月 | 60 分钟 | 3 台 | 去除 |
+| **Team** | **`$49 / 月`** | 不限次（合理使用） | 120 分钟 | 15 台 | 去除 + 优先支持 |
 
-支持 Stripe（银行卡 / Apple Pay / Google Pay）、NOWPayments（USDT / 加密货币）与一次性 License Key。详情见 [orangeremote.com/pricing](https://orangeremote.com/pricing)。
+支持 Stripe Checkout（自动续费订阅，可随时取消）与一次性 License Key。详情见 [orangeremote.com/pricing](https://orangeremote.com/pricing)。
 
 ## 开发与验证
 

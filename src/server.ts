@@ -4,7 +4,7 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.2";
+export const SERVER_VERSION = "0.1.3";
 
 function formatError(err: unknown) {
   if (err instanceof QuotaExceededError) {
@@ -85,7 +85,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
       host_id: z.string().optional().describe("Host from list_remote_targets. Required when target IDs match on several computers."),
       target_id: z.string().optional().describe("Optional target_id from list_remote_targets."),
       window_title: z.string().max(120).optional().describe("Optional display title for the takeover card."),
-      ttl_seconds: z.number().int().min(30).max(3600).optional().describe("Requested TTL (clamped to plan max)."),
+      ttl_seconds: z.number().int().min(30).max(7200).optional().describe("Requested TTL (clamped to plan max)."),
       wait_for_completion: z
         .boolean()
         .optional()

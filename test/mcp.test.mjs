@@ -90,7 +90,7 @@ function startStubGateway() {
   const sessions = new Map();
   let plan = "free";
   let used = 0;
-  const limit = () => (plan === "pro" ? 100 : 3);
+  const limit = () => (plan === "pro" ? 500 : 3);
 
   const server = http.createServer((req, res) => {
     const chunks = [];
@@ -133,7 +133,7 @@ function startStubGateway() {
             used,
             limit: limit(),
             remaining: Math.max(0, limit() - used),
-            max_ttl_seconds: plan === "pro" ? 1800 : 300,
+            max_ttl_seconds: plan === "pro" ? 3600 : 300,
             max_hosts: plan === "pro" ? 3 : 1,
             watermark: plan === "free",
             plan_expires_at: 0,
@@ -183,7 +183,7 @@ function startStubGateway() {
           reason: body.reason,
           takeover_url: `http://127.0.0.1/s/${token}`,
           expires_at: Date.now() + 300_000,
-          expires_in_seconds: plan === "pro" ? 1800 : 300,
+          expires_in_seconds: plan === "pro" ? 3600 : 300,
           watermark: plan === "free",
           handoff_note: "",
         };
@@ -211,7 +211,7 @@ function startStubGateway() {
         return send(200, {
           ok: true,
           message: "Upgraded to PRO",
-          quota: { plan, plan_name: "Pro", ym: "2026-12", used, limit: 100, remaining: 100 - used, max_ttl_seconds: 1800, max_hosts: 3, watermark: false, plan_expires_at: 0, plan_expires_at_iso: "", upgrade_url: "" },
+          quota: { plan, plan_name: "Pro", ym: "2026-12", used, limit: 500, remaining: 500 - used, max_ttl_seconds: 3600, max_hosts: 3, watermark: false, plan_expires_at: 0, plan_expires_at_iso: "", upgrade_url: "" },
           order: { order_id: "ord_1", product_id: "orangepeek_pro_monthly", tier: "pro", amount_cents: 1200, currency: "USD", status: "PAID" },
         });
       }
@@ -297,8 +297,8 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     assert.equal(Boolean(red.isError), false);
     assert.equal(JSON.parse(red.content[0].text).quota.plan, "pro");
 
-    // 4th now succeeds
-    const s4Ok = await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 4 unlocked" } });
+    // 4th now succeeds (including 120-minute Team TTL ceiling accepted by schema)
+    const s4Ok = await client.callTool({ name: "request_human_takeover", arguments: { reason: "Login 4 unlocked", ttl_seconds: 7200 } });
     assert.equal(Boolean(s4Ok.isError), false);
     assert.equal(JSON.parse(s4Ok.content[0].text).watermark, false);
 
@@ -306,6 +306,7 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
     const resRead = await client.readResource({ uri: "orangeremote://quota" });
     const qResource = JSON.parse(resRead.contents[0].text);
     assert.equal(qResource.plan, "pro");
+    assert.equal(qResource.limit, 500);
   } finally {
     await client.close();
     await stub.close();
@@ -336,4 +337,22 @@ test("legacy ORANGE_PEEK_API_URL and ORANGE_PEEK_API_KEY env fallback remains su
   } finally {
     await stub.close();
   }
+});
+
+test("package metadata, server.json, CLI --version, and README pricing stay aligned", async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8"));
+  const serverJson = JSON.parse(fs.readFileSync(path.resolve("server.json"), "utf8"));
+  assert.equal(serverJson.version, pkg.version);
+  assert.equal(serverJson.packages[0].version, pkg.version);
+  const { stdout } = await execFileAsync("node", [DIST_BIN, "--version"], { encoding: "utf8" });
+  assert.equal(stdout.trim(), pkg.version);
+
+  const readmeEn = fs.readFileSync(path.resolve("README.md"), "utf8");
+  const readmeZh = fs.readFileSync(path.resolve("README.zh-CN.md"), "utf8");
+  assert.match(readmeEn, /500 \/ mo/);
+  assert.match(readmeEn, /Unlimited \(fair use\)/);
+  assert.doesNotMatch(readmeEn, /NOWPayments|USDT|Apple Pay|Google Pay|100 \/ mo|1,000 \/ mo/i);
+  assert.match(readmeZh, /500 次 \/ 月/);
+  assert.match(readmeZh, /不限次（合理使用）/);
+  assert.doesNotMatch(readmeZh, /NOWPayments|USDT|Apple Pay|Google Pay|100 次 \/ 月|1,000 次 \/ 月/i);
 });
