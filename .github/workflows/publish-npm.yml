@@ -1,0 +1,156 @@
+name: Publish to npm (Trusted Publishing)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-pack:
+    runs-on: ubuntu-latest
+    outputs:
+      package_name: ${{ steps.meta.outputs.name }}
+      package_version: ${{ steps.meta.outputs.version }}
+      tarball_name: ${{ steps.pack.outputs.tarball_name }}
+    steps:
+      - name: Checkout repository (full history for leak scan)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate release ref and stable semver
+        id: meta
+        run: |
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VER=$(node -p "require('./package.json').version")
+          echo "name=${PKG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${PKG_VER}" >> "$GITHUB_OUTPUT"
+
+          if [[ ! "${PKG_VER}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json version '${PKG_VER}' is not a stable X.Y.Z release (prereleases are not published by this workflow)"
+            exit 1
+          fi
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            if [[ "${GITHUB_REF_NAME}" != "v${PKG_VER}" ]]; then
+              echo "::error::Tag '${GITHUB_REF_NAME}' does not match package.json version 'v${PKG_VER}'"
+              exit 1
+            fi
+          elif [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Manual publishing is restricted to 'main' or matching 'v*' tags (got '${GITHUB_REF}')"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify typecheck, build, tests, and zero-leak scan
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+          npm run check:leaks
+
+      - name: Pack verified tarball
+        id: pack
+        run: |
+          mkdir -p pack-out
+          TARBALL=$(npm pack --pack-destination ./pack-out | tail -n 1 | tr -d '\r')
+          test -f "./pack-out/${TARBALL}"
+          echo "tarball_name=${TARBALL}" >> "$GITHUB_OUTPUT"
+          sha256sum "./pack-out/${TARBALL}"
+
+      - name: Upload verified tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: pack-out/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: verify-and-pack
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-npm-orange-remote
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const ver = execFileSync("npm", ["-v"], { encoding: "utf8" }).trim();
+            const [maj, min, pat] = ver.split(".").map((n) => Number.parseInt(n, 10) || 0);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            if (!ok) {
+              console.log(`Upgrading npm ${ver} -> npm@11 for OIDC Trusted Publishing...`);
+              execFileSync("npm", ["install", "-g", "npm@11"], { stdio: "inherit" });
+            }
+          '
+          node -v
+          npm -v
+
+      - name: Check npm registry for existing version
+        id: registry_check
+        env:
+          PKG_NAME: ${{ needs.verify-and-pack.outputs.package_name }}
+          PKG_VER: ${{ needs.verify-and-pack.outputs.package_version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const name = process.env.PKG_NAME;
+            const ver = process.env.PKG_VER;
+            const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(ver)}`;
+            (async () => {
+              const res = await fetch(url, { headers: { Accept: "application/json" } });
+              if (res.status === 200) {
+                console.log(`${name}@${ver} is already published on npm; skipping publish.`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, "already_published=true\n");
+                return;
+              }
+              if (res.status === 404) {
+                console.log(`${name}@${ver} not found on npm (HTTP 404); proceeding to publish.`);
+                fs.appendFileSync(process.env.GITHUB_OUTPUT, "already_published=false\n");
+                return;
+              }
+              const body = (await res.text()).slice(0, 300);
+              console.error(`Unexpected registry lookup status HTTP ${res.status} for ${url}: ${body}`);
+              process.exit(1);
+            })().catch((err) => {
+              console.error(`Registry lookup failed: ${err instanceof Error ? err.message : String(err)}`);
+              process.exit(1);
+            });
+          '
+
+      - name: Download verified tarball
+        if: steps.registry_check.outputs.already_published == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-tarball
+          path: pack-out
+
+      - name: Publish verified tarball with OIDC provenance
+        if: steps.registry_check.outputs.already_published == 'false'
+        env:
+          TARBALL_NAME: ${{ needs.verify-and-pack.outputs.tarball_name }}
+        run: |
+          test -f "./pack-out/${TARBALL_NAME}"
+          npm publish "./pack-out/${TARBALL_NAME}" --provenance --access public
