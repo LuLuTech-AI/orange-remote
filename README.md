@@ -73,28 +73,34 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts) — **even if you add the MCP directly without opening the website**, both the Hosted MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.6` ship built-in MCP `initialize.instructions` that automatically guide your AI through OS-aware pairing and instant phone verification. Or paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts) — **even if you add the MCP directly without opening the website**, both the Hosted MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.7` ship built-in MCP `initialize.instructions` that automatically guide your AI through OS-aware pairing and instant phone verification. Credentials live in one platform-agnostic `0600` local store (auto hot-reloaded without restarting your AI host — zero per-client env vars required). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
-Set up Orange Remote so I can control this computer from my phone (detect my AI client and OS; keep replies to 2–4 short lines).
+Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
 
-1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (macOS/Linux; Windows: `irm https://orangeremote.com/install.ps1 | iex` + `orange-peek-connector.exe --driver peekd --guest`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
-2. Pause only for an OS permission prompt. Send me the clickable 5-min phone verification URL right away (HTTP 410 on Done; 1-click sign-in saves this computer).
+1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
+2. Pause only for an OS permission prompt. Send the clickable 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; auto-expires in 5m; 1-click sign-in saves this computer).
 ```
 
 ### Step 1: Connect MCP (choose one)
 
 **Option A — One-line installer (zero Node.js required)**
 
-Installs `SKILL.md` and configures the hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) while keeping existing entries intact:
+Installs `SKILL.md` and configures the hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) across Claude Code, Codex CLI, Antigravity (`agy`), or Cursor with unified private credentials (zero env vars required):
 
 ```bash
-# macOS / Linux
+# macOS / Linux (zero-login trial + instant 5-min phone link, waits up to 60s for Mac permissions)
+curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify
+
+# Or standard OAuth setup
 curl -fsSL https://orangeremote.com/install.sh | bash
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell (zero-login trial + instant 5-min phone link)
+& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify
+
+# Or standard OAuth setup
 irm https://orangeremote.com/install.ps1 | iex
 ```
 
@@ -110,11 +116,11 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --device-login
 # Create a free account (10 real-host handoffs/mo + Cloud Sandbox demos)
 npx -y orange-remote setup --email you@example.com
 
-# Check gateway health, saved key, online hosts/targets, host_setup hints, and quota
+# Check gateway health, unified local credentials, online computers, and quota
 npx -y orange-remote doctor
 ```
 
-`setup` writes your API key to `~/.orange-remote/config.json` with `0600` permissions and prints copy-paste MCP client configs plus next-step computer pairing commands.
+`orange-remote` automatically hot-reads your unified `0600` local credential store (`~/.orange-remote/config.json`, `~/.config/orange-remote/credentials.json`, or active `guest-token.json` — and `%LOCALAPPDATA%\orange-remote\` on Windows) on every call, so switching from guest trial to a signed-in account takes effect immediately with zero client restart and zero platform-specific env vars.
 
 **Option C — Direct Streamable HTTP MCP**
 

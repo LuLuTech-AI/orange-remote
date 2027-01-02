@@ -4,17 +4,17 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.6";
+export const SERVER_VERSION = "0.1.7";
 export const SERVER_INSTRUCTIONS = [
-  "Orange Remote sends one-time HTTPS phone takeover links (login, 2FA, CAPTCHA, popups) that burn HTTP 410 on Done. Keep replies brief (2-4 plain lines; no long walls).",
+  "Orange Remote mints one-time HTTPS phone links (login, 2FA, CAPTCHA, popups) that burn HTTP 410 on Done -> Complete & Hand Back (or Revoke Link). Reply in 2-4 plain lines; never echo internal field names (`online_real_hosts`, `host_setup`, `real_host`, `cloud-sandbox-auth`) to the user.",
   "",
-  "1. Call `list_remote_targets` first (read-only) to check `online_real_hosts` and `host_setup`.",
-  "2. Never start a connector or share the screen without explicit consent.",
-  "3. If `online_real_hosts` is 0, branch on `host_setup.status` (never silently substitute `cloud-sandbox-auth`):",
+  "1. Call `list_remote_targets` first (read-only) to inspect online hosts and setup state.",
+  "2. Never start a connector or share a screen without explicit consent.",
+  "3. If no real host is online, branch on `host_setup.status` (never substitute the cloud demo):",
   "   - `hosts_offline`: never run `--login`; resume keeping original scope (`--window-id` if single-window).",
-  "   - `hosts_without_targets`: ask user to check target or `host_setup.account_url`.",
-  "   - `no_paired_host`: state OS scope in 1 line (macOS: single window or desktop; Windows: full desktop, run `host_setup.windows_command` in a persistent/background PowerShell window; Linux: pair Mac/Win at `host_setup.account_url` or offer `cloud-sandbox-auth`). Once confirmed, run it yourself, pausing only for browser approval or OS permissions.",
-  "4. For `request_human_takeover` on a real host, confirm the `real_host` (`online: true`) matches the intended computer and pass `host_id` + `target_id` (real task `reason` for routine handoffs; opt-in 300s `First-time phone verification` after pairing). Send only `takeover_url` (never raw tokens/keys) and note Done -> Complete & Hand Back (or Revoke) burns HTTP 410.",
+  "   - `hosts_without_targets`: ask user to check the shared target or `host_setup.account_url`.",
+  "   - `no_paired_host`: state OS scope in 1 line (macOS: window or desktop; Windows: full desktop, run `host_setup.windows_command` in a persistent/background PowerShell window; Linux: pair Mac/Win at `host_setup.account_url` or offer the demo). Once confirmed, run it, pausing only for approval or OS permissions.",
+  "4. For `request_human_takeover` on a real host, confirm the intended computer and pass `host_id` + `target_id` (real `reason` normally; 300s `First-time phone verification` after pairing). Send only `takeover_url` with its returned expiry (5 min for verification links) and note Done -> Complete & Hand Back (or Revoke Link) burns HTTP 410; closing the tab lets it auto-expire.",
 ].join("\n");
 
 function formatError(err: unknown) {

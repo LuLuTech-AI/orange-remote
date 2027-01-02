@@ -8,7 +8,7 @@ import test from "node:test";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { loadLocalConfig, saveLocalConfig, validateApiUrl } from "../dist/client.js";
+import { OrangePeekClient, loadLocalConfig, resolveLocalApiKey, saveLocalConfig, validateApiUrl } from "../dist/client.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -367,6 +367,80 @@ test("legacy ORANGE_PEEK_API_URL and ORANGE_PEEK_API_KEY env fallback remains su
     assert.equal(parsed.host_setup.status, "no_paired_host");
   } finally {
     await stub.close();
+  }
+});
+
+test("OrangePeekClient hot-reads unified local credentials without restart and enforces gateway match", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "orange-remote-hotcred-"));
+  const xdg = path.join(dir, "xdg");
+  const credDir = path.join(xdg, "orange-remote");
+  fs.mkdirSync(credDir, { recursive: true, mode: 0o700 });
+  const prevEnv = {
+    XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
+    ORANGE_REMOTE_API_KEY: process.env.ORANGE_REMOTE_API_KEY,
+    ORANGE_PEEK_API_KEY: process.env.ORANGE_PEEK_API_KEY,
+    ORANGE_REMOTE_CONFIG_PATH: process.env.ORANGE_REMOTE_CONFIG_PATH,
+    ORANGE_PEEK_CONFIG_PATH: process.env.ORANGE_PEEK_CONFIG_PATH,
+    HOME: process.env.HOME,
+  };
+  process.env.XDG_CONFIG_HOME = xdg;
+  process.env.HOME = dir;
+  delete process.env.ORANGE_REMOTE_API_KEY;
+  delete process.env.ORANGE_PEEK_API_KEY;
+  delete process.env.ORANGE_REMOTE_CONFIG_PATH;
+  delete process.env.ORANGE_PEEK_CONFIG_PATH;
+  try {
+    const client = new OrangePeekClient({ apiUrl: "http://127.0.0.1:18771" });
+    assert.equal(client.apiKey, "");
+
+    // Guest token for another gateway must never leak.
+    fs.writeFileSync(
+      path.join(credDir, "guest-token.json"),
+      JSON.stringify({ api_url: "https://orangeremote.com/peek", api_key: "opk_guest_wrong_gateway_123456" }),
+    );
+    assert.equal(client.apiKey, "");
+
+    // Matching guest token becomes active immediately on the same client instance.
+    fs.writeFileSync(
+      path.join(credDir, "guest-token.json"),
+      JSON.stringify({ api_url: "http://127.0.0.1:18771", api_key: "opk_guest_local_active_123456" }),
+    );
+    assert.equal(client.apiKey, "opk_guest_local_active_123456");
+
+    // omcp_* MCP-only grants must NOT be treated as REST account API keys.
+    fs.writeFileSync(
+      path.join(credDir, "credentials.json"),
+      JSON.stringify({ api_url: "http://127.0.0.1:18771", api_key: "omcp_device_grant_not_rest" }),
+    );
+    assert.equal(client.apiKey, "opk_guest_local_active_123456");
+
+    // Formal REST credentials.json takes precedence over guest-token.json immediately.
+    fs.writeFileSync(
+      path.join(credDir, "credentials.json"),
+      JSON.stringify({ api_url: "http://127.0.0.1:18771", api_key: "opk_formal_upgraded_123456" }),
+    );
+    assert.equal(client.apiKey, "opk_formal_upgraded_123456");
+    assert.equal(resolveLocalApiKey("http://127.0.0.1:18771"), "opk_formal_upgraded_123456");
+
+    // Unscoped JSON key (omitted api_url) binds only to default production gateway, never custom deployments.
+    fs.writeFileSync(
+      path.join(credDir, "credentials.json"),
+      JSON.stringify({ api_key: "opk_default_only_key_123456" }),
+    );
+    assert.equal(resolveLocalApiKey("http://127.0.0.1:18771"), "opk_guest_local_active_123456");
+    assert.equal(resolveLocalApiKey("https://orangeremote.com/peek"), "opk_default_only_key_123456");
+
+    // Explicit env API key must NEVER adopt a custom guest-token.json api_url.
+    process.env.ORANGE_REMOTE_API_KEY = "opk_explicit_env_key_123456";
+    const envClient = new OrangePeekClient();
+    assert.equal(envClient.apiUrl, "https://orangeremote.com/peek");
+    assert.equal(envClient.apiKey, "opk_explicit_env_key_123456");
+  } finally {
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

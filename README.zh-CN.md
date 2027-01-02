@@ -37,28 +37,34 @@
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**哪怕你没有打开官网、直接裸装了 MCP**，Hosted MCP（`https://orangeremote.com/peek/mcp`）和 `orange-remote@0.1.6` 也都在 MCP 协议层 `initialize.instructions` 里内置了全流程自引导；也可直接复制下方 3 行话实现**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**哪怕你没有打开官网、直接裸装了 MCP**，Hosted MCP（`https://orangeremote.com/peek/mcp`）和 `orange-remote@0.1.7` 也都在 MCP 协议层 `initialize.instructions` 里内置了全流程自引导；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证里（热读生效、无需任何环境变量占位符）。也可直接复制下方 3 行话实现**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
-Set up Orange Remote so I can control this computer from my phone (detect my AI client and OS; keep replies to 2–4 short lines).
+Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
 
-1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (macOS/Linux; Windows: `irm https://orangeremote.com/install.ps1 | iex` + `orange-peek-connector.exe --driver peekd --guest`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
-2. Pause only for an OS permission prompt. Send me the clickable 5-min phone verification URL right away (HTTP 410 on Done; 1-click sign-in saves this computer).
+1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
+2. Pause only for an OS permission prompt. Send the clickable 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; auto-expires in 5m; 1-click sign-in saves this computer).
 ```
 
-### 第 1 步：接入 MCP（任选其一）
+### 第 1 步：一行免登录体验或接入 MCP（任选其一）
 
 **方式一：一行安装（零 Node.js 依赖，推荐）**
 
-自动安装 `SKILL.md` 并为当前客户端配置托管 Streamable HTTP MCP（`https://orangeremote.com/peek/mcp`）：
+自动安装 `SKILL.md` 并为当前客户端（Claude Code / Codex / Antigravity / Cursor）配置托管 Streamable HTTP MCP（`https://orangeremote.com/peek/mcp`），统一写入本机 `0600` 凭证，零环境变量配置：
 
 ```bash
-# macOS / Linux
+# macOS / Linux（免登录 1 步直出 5 分钟手机验证链接，Mac 自动等待最多 60 秒供勾选权限）
+curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify
+
+# 或标准浏览器 OAuth 登录模式
 curl -fsSL https://orangeremote.com/install.sh | bash
 ```
 
 ```powershell
-# Windows PowerShell
+# Windows PowerShell（免登录 1 步直出 5 分钟手机验证链接）
+& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify
+
+# 或标准浏览器 OAuth 登录模式
 irm https://orangeremote.com/install.ps1 | iex
 ```
 
@@ -70,9 +76,11 @@ irm https://orangeremote.com/install.ps1 | iex
 # 创建免费账号（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
 npx -y orange-remote setup --email you@example.com
 
-# 检查网关连通性、API Key、在线主机/目标、host_setup 绑机提示与剩余额度
+# 检查网关连通性、统一本机凭证、在线主机与剩余额度
 npx -y orange-remote doctor
 ```
+
+`orange-remote` 每次调用自动热读本机统一 `0600` 凭证（`~/.orange-remote/config.json`、`~/.config/orange-remote/credentials.json` 或当前网关对应的 `guest-token.json`，Windows 同步支持 `%LOCALAPPDATA%\orange-remote\`），从免登录试用到一键认领转正**全程无需重启 AI 客户端**。
 
 **方式三：直连 Streamable HTTP MCP**
 

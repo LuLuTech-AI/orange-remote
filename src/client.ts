@@ -25,6 +25,54 @@ export interface LocalConfig {
   account_id?: string;
 }
 
+function normalizeUrl(raw: string): string {
+  return raw.trim().replace(/\/+$/, "");
+}
+
+function xdgConfigRoot(): string {
+  const xdg = process.env.XDG_CONFIG_HOME?.trim();
+  if (xdg) return xdg;
+  return path.join(os.homedir(), ".config");
+}
+
+function platformCredentialDirs(): string[] {
+  const dirs: string[] = [path.join(xdgConfigRoot(), "orange-remote")];
+  if (process.platform === "win32" && process.env.LOCALAPPDATA?.trim()) {
+    dirs.push(path.join(process.env.LOCALAPPDATA.trim(), "orange-remote"));
+  }
+  return dirs;
+}
+
+function readJsonObject(file: string): Record<string, unknown> | null {
+  if (!fs.existsSync(file)) return null;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function isRestAccountKey(key: string): boolean {
+  const k = key.trim();
+  // omcp_* grants are scoped strictly to /peek/mcp and rejected by REST /api/v1/* endpoints.
+  return Boolean(k) && !k.startsWith("omcp_");
+}
+
+function readMatchingKeyFromJson(file: string, targetApiUrl: string): string {
+  const parsed = readJsonObject(file);
+  if (!parsed) return "";
+  const key = typeof parsed.api_key === "string" ? parsed.api_key.trim() : "";
+  if (!isRestAccountKey(key)) return "";
+  const normTarget = normalizeUrl(targetApiUrl);
+  const fileUrl = typeof parsed.api_url === "string" ? normalizeUrl(parsed.api_url) : "";
+  const effectiveUrl = fileUrl || normalizeUrl(DEFAULT_API_URL);
+  if (effectiveUrl !== normTarget) {
+    return "";
+  }
+  return key;
+}
+
 export function configFilePath(): string {
   const custom = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
   if (custom && custom.trim()) return custom.trim();
@@ -38,14 +86,48 @@ export function loadLocalConfig(): LocalConfig {
     const legacy = path.join(os.homedir(), ".orange-peek", "config.json");
     if (fs.existsSync(legacy)) file = legacy;
   }
-  if (!fs.existsSync(file)) return {};
-  try {
-    const raw = fs.readFileSync(file, "utf8");
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? (parsed as LocalConfig) : {};
-  } catch {
-    return {};
+  const parsed = readJsonObject(file);
+  if (parsed) return parsed as LocalConfig;
+  return {};
+}
+
+export function resolveLocalApiKey(targetApiUrl: string): string {
+  const normTarget = normalizeUrl(targetApiUrl);
+  const envKey = process.env.ORANGE_REMOTE_API_KEY?.trim() || process.env.ORANGE_PEEK_API_KEY?.trim();
+  if (envKey) return envKey;
+
+  const custom = process.env.ORANGE_REMOTE_CONFIG_PATH?.trim() || process.env.ORANGE_PEEK_CONFIG_PATH?.trim();
+  if (custom) {
+    return readMatchingKeyFromJson(custom, normTarget);
   }
+
+  // 1. Formal REST account credentials take precedence over guest trial credentials.
+  const formalJsonFiles = [
+    path.join(os.homedir(), ".orange-remote", "config.json"),
+    path.join(os.homedir(), ".orange-peek", "config.json"),
+    ...platformCredentialDirs().flatMap((dir) => [
+      path.join(dir, "credentials.json"),
+      path.join(dir, "config.json"),
+    ]),
+  ];
+  for (const file of formalJsonFiles) {
+    const key = readMatchingKeyFromJson(file, normTarget);
+    if (key) return key;
+  }
+
+  // 2. Fallback to active 24h guest trial credentials strictly matching this gateway URL.
+  for (const dir of platformCredentialDirs()) {
+    const guestFile = path.join(dir, "guest-token.json");
+    const parsed = readJsonObject(guestFile);
+    if (!parsed) continue;
+    const savedUrl = typeof parsed.api_url === "string" ? normalizeUrl(parsed.api_url) : "";
+    const savedKey = typeof parsed.api_key === "string" ? parsed.api_key.trim() : "";
+    if (savedUrl === normTarget && isRestAccountKey(savedKey)) {
+      return savedKey;
+    }
+  }
+
+  return "";
 }
 
 export function saveLocalConfig(cfg: LocalConfig): string {
@@ -92,11 +174,14 @@ export interface ClientOptions {
 
 export class OrangePeekClient {
   readonly apiUrl: string;
-  readonly apiKey: string;
+  private readonly explicitApiKey: string | undefined;
   private readonly timeoutMs: number;
 
   constructor(opts: ClientOptions = {}) {
-    const fileCfg = loadLocalConfig();
+    const hasExplicitKey =
+      opts.apiKey !== undefined ||
+      Boolean(process.env.ORANGE_REMOTE_API_KEY?.trim() || process.env.ORANGE_PEEK_API_KEY?.trim());
+    const fileCfg = hasExplicitKey ? {} : loadLocalConfig();
     const rawUrl =
       opts.apiUrl ||
       process.env.ORANGE_REMOTE_API_URL ||
@@ -104,14 +189,20 @@ export class OrangePeekClient {
       fileCfg.api_url ||
       DEFAULT_API_URL;
     this.apiUrl = validateApiUrl(rawUrl);
-    this.apiKey = (
-      opts.apiKey ??
-      (process.env.ORANGE_REMOTE_API_KEY?.trim() ||
-        process.env.ORANGE_PEEK_API_KEY?.trim() ||
-        fileCfg.api_key ||
-        "")
-    ).trim();
+    this.explicitApiKey = opts.apiKey !== undefined ? opts.apiKey.trim() : undefined;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
+  }
+
+  /**
+   * Resolve credentials dynamically on every access so transitions between
+   * unauthenticated -> guest trial -> signed-in/claimed account take effect
+   * immediately without restarting the AI host.
+   */
+  get apiKey(): string {
+    if (this.explicitApiKey !== undefined) {
+      return this.explicitApiKey;
+    }
+    return resolveLocalApiKey(this.apiUrl);
   }
 
   private async request<T>(
@@ -119,12 +210,13 @@ export class OrangePeekClient {
     init: { method?: string; body?: Record<string, unknown>; auth?: boolean; timeoutMs?: number } = {},
   ): Promise<T> {
     const requireAuth = init.auth !== false;
-    if (requireAuth && !this.apiKey) {
+    const activeKey = requireAuth ? this.apiKey : "";
+    if (requireAuth && !activeKey) {
       throw new AuthRequiredError();
     }
     const headers: Record<string, string> = {};
     if (requireAuth) {
-      headers.Authorization = `Bearer ${this.apiKey}`;
+      headers.Authorization = `Bearer ${activeKey}`;
     }
     if (init.body !== undefined) {
       headers["Content-Type"] = "application/json";
