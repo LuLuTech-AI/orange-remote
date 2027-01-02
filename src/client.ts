@@ -76,18 +76,29 @@ function readMatchingKeyFromJson(file: string, targetApiUrl: string): string {
 export function configFilePath(): string {
   const custom = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
   if (custom && custom.trim()) return custom.trim();
-  return path.join(os.homedir(), ".orange-remote", "config.json");
+  return path.join(xdgConfigRoot(), "orange-remote", "config.json");
 }
 
 export function loadLocalConfig(): LocalConfig {
   const custom = process.env.ORANGE_REMOTE_CONFIG_PATH || process.env.ORANGE_PEEK_CONFIG_PATH;
-  let file = configFilePath();
-  if (!fs.existsSync(file) && !(custom && custom.trim())) {
-    const legacy = path.join(os.homedir(), ".orange-peek", "config.json");
-    if (fs.existsSync(legacy)) file = legacy;
+  const primary = configFilePath();
+  if (custom && custom.trim()) {
+    const parsed = readJsonObject(primary);
+    return parsed ? (parsed as LocalConfig) : {};
   }
-  const parsed = readJsonObject(file);
-  if (parsed) return parsed as LocalConfig;
+  const candidates = [
+    primary,
+    ...platformCredentialDirs().flatMap((dir) => [
+      path.join(dir, "config.json"),
+      path.join(dir, "credentials.json"),
+    ]),
+    path.join(os.homedir(), ".orange-remote", "config.json"),
+    path.join(os.homedir(), ".orange-peek", "config.json"),
+  ];
+  for (const file of candidates) {
+    const parsed = readJsonObject(file);
+    if (parsed) return parsed as LocalConfig;
+  }
   return {};
 }
 
@@ -102,13 +113,15 @@ export function resolveLocalApiKey(targetApiUrl: string): string {
   }
 
   // 1. Formal REST account credentials take precedence over guest trial credentials.
+  // Authoritative destination ($XDG_CONFIG_HOME/orange-remote/config.json) matches native CLIs.
   const formalJsonFiles = [
+    configFilePath(),
+    ...platformCredentialDirs().flatMap((dir) => [
+      path.join(dir, "config.json"),
+      path.join(dir, "credentials.json"),
+    ]),
     path.join(os.homedir(), ".orange-remote", "config.json"),
     path.join(os.homedir(), ".orange-peek", "config.json"),
-    ...platformCredentialDirs().flatMap((dir) => [
-      path.join(dir, "credentials.json"),
-      path.join(dir, "config.json"),
-    ]),
   ];
   for (const file of formalJsonFiles) {
     const key = readMatchingKeyFromJson(file, normTarget);
@@ -234,8 +247,25 @@ export class OrangePeekClient {
       let payload: Record<string, unknown> = {};
       if (text) {
         try {
-          payload = JSON.parse(text) as Record<string, unknown>;
-        } catch {
+          const parsed: unknown = JSON.parse(text);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            payload = parsed as Record<string, unknown>;
+          } else if (res.ok) {
+            throw new OrangePeekError(
+              `Gateway returned unexpected non-object JSON on HTTP ${res.status}`,
+              res.status,
+              "INVALID_JSON",
+            );
+          }
+        } catch (parseErr) {
+          if (parseErr instanceof OrangePeekError) throw parseErr;
+          if (res.ok) {
+            throw new OrangePeekError(
+              `Gateway returned invalid JSON on HTTP ${res.status} (check ORANGE_REMOTE_API_URL or proxy)`,
+              res.status,
+              "INVALID_JSON",
+            );
+          }
           payload = { raw: text };
         }
       }

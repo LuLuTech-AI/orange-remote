@@ -4,7 +4,7 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.7";
+export const SERVER_VERSION = "0.1.8";
 export const SERVER_INSTRUCTIONS = [
   "Orange Remote mints one-time HTTPS phone links (login, 2FA, CAPTCHA, popups) that burn HTTP 410 on Done -> Complete & Hand Back (or Revoke Link). Reply in 2-4 plain lines; never echo internal field names (`online_real_hosts`, `host_setup`, `real_host`, `cloud-sandbox-auth`) to the user.",
   "",

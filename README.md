@@ -73,7 +73,7 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts) — **even if you add the MCP directly without opening the website**, both the Hosted MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.7` ship built-in MCP `initialize.instructions` that automatically guide your AI through OS-aware pairing and instant phone verification. Credentials live in one platform-agnostic `0600` local store (auto hot-reloaded without restarting your AI host — zero per-client env vars required). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.8` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
 Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -110,17 +110,23 @@ On headless Linux or SSH servers without a local browser, pass `--device-login` 
 curl -fsSL https://orangeremote.com/install.sh | bash -s -- --device-login
 ```
 
-**Option B — `npx` stdio MCP (Node.js 20+)**
+**Option B — Agent CLI & `npx` stdio MCP (Node.js 20+ or zero-Node binary)**
 
 ```bash
-# Create a free account (10 real-host handoffs/mo + Cloud Sandbox demos)
-npx -y orange-remote setup --email you@example.com
+# Instant CLI-First commands (0 MCP restart, works via ~/.local/bin/orange-remote or npx -y orange-remote)
+orange-remote doctor --json
+orange-remote targets --json
+orange-remote takeover --reason "Finish 2FA login" --host-id <host_id> --target-id <target_id> --ttl 300 --json
+orange-remote status <token> --wait 60 --json
+orange-remote revoke <token> --json
+orange-remote skills read   # offline bundled agent guide
 
-# Check gateway health, unified local credentials, online computers, and quota
+# Or create/sign in to a free account (10 real-host handoffs/mo + Cloud Sandbox demos)
+npx -y orange-remote setup --email you@example.com
 npx -y orange-remote doctor
 ```
 
-`orange-remote` automatically hot-reads your unified `0600` local credential store (`~/.orange-remote/config.json`, `~/.config/orange-remote/credentials.json`, or active `guest-token.json` — and `%LOCALAPPDATA%\orange-remote\` on Windows) on every call, so switching from guest trial to a signed-in account takes effect immediately with zero client restart and zero platform-specific env vars.
+`orange-remote` automatically hot-reads your unified `0600` local credential store (`~/.orange-remote/config.json`, `~/.config/orange-remote/credentials.json`, or active `guest-token.json` across macOS, Linux, and Windows) on every call, so switching from guest trial to a signed-in account takes effect immediately with zero client restart and zero platform-specific env vars.
 
 **Option C — Direct Streamable HTTP MCP**
 

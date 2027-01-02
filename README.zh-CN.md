@@ -37,7 +37,7 @@
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**哪怕你没有打开官网、直接裸装了 MCP**，Hosted MCP（`https://orangeremote.com/peek/mcp`）和 `orange-remote@0.1.7` 也都在 MCP 协议层 `initialize.instructions` 里内置了全流程自引导；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证里（热读生效、无需任何环境变量占位符）。也可直接复制下方 3 行话实现**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.8`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
 Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -70,17 +70,23 @@ irm https://orangeremote.com/install.ps1 | iex
 
 无本地浏览器的 Linux / SSH 服务器可追加 `--device-login`（Windows 为 `-DeviceLogin`），直接在手机浏览器打开 `https://orangeremote.com/device` 输入 8 位授权码完成绑定。
 
-**方式二：`npx` 本地 stdio MCP（Node.js 20+）**
+**方式二：本地 Agent CLI & `npx` stdio MCP（零 Node 二进制或 Node.js 20+）**
 
 ```bash
-# 创建免费账号（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
-npx -y orange-remote setup --email you@example.com
+# 本地 AI 0 重启直接调 CLI（通过 ~/.local/bin/orange-remote 或 npx -y orange-remote）
+orange-remote doctor --json
+orange-remote targets --json
+orange-remote takeover --reason "完成 2FA 登录" --host-id <host_id> --target-id <target_id> --ttl 300 --json
+orange-remote status <token> --wait 60 --json
+orange-remote revoke <token> --json
+orange-remote skills read   # 离线内置 Skill 指引，永不与程序版本脱节
 
-# 检查网关连通性、统一本机凭证、在线主机与剩余额度
+# 或创建免费账号（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
+npx -y orange-remote setup --email you@example.com
 npx -y orange-remote doctor
 ```
 
-`orange-remote` 每次调用自动热读本机统一 `0600` 凭证（`~/.orange-remote/config.json`、`~/.config/orange-remote/credentials.json` 或当前网关对应的 `guest-token.json`，Windows 同步支持 `%LOCALAPPDATA%\orange-remote\`），从免登录试用到一键认领转正**全程无需重启 AI 客户端**。
+`orange-remote` 每次调用自动热读本机统一 `0600` 凭证（`~/.orange-remote/config.json`、`~/.config/orange-remote/credentials.json` 或当前网关对应的 `guest-token.json`，全平台一致），从免登录试用到一键认领转正**全程无需重启 AI 客户端**。
 
 **方式三：直连 Streamable HTTP MCP**
 

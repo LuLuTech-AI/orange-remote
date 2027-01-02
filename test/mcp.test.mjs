@@ -444,6 +444,109 @@ test("OrangePeekClient hot-reads unified local credentials without restart and e
   }
 });
 
+test("CLI subcommands support targets, takeover --dry-run/live, status, revoke, quota, and offline skills read", async () => {
+  const stub = await startStubGateway();
+  const env = {
+    ...process.env,
+    ORANGE_REMOTE_API_URL: stub.url,
+    ORANGE_REMOTE_API_KEY: "cli_test_key_placeholder",
+  };
+  try {
+    // 1. Offline skills list & read (point proxy to dead port to guarantee zero network!)
+    const { stdout: skillListOut } = await execFileAsync("node", [DIST_BIN, "skills", "list", "--json"], {
+      env: { ...env, HTTP_PROXY: "http://127.0.0.1:1", HTTPS_PROXY: "http://127.0.0.1:1" },
+      encoding: "utf8",
+    });
+    const skillList = JSON.parse(skillListOut);
+    assert.equal(skillList.ok, true);
+    assert.equal(skillList.skills[0].name, "orange-remote-mcp");
+
+    const { stdout: skillMd } = await execFileAsync("node", [DIST_BIN, "skills", "read"], {
+      env: { ...env, HTTP_PROXY: "http://127.0.0.1:1", HTTPS_PROXY: "http://127.0.0.1:1" },
+      encoding: "utf8",
+    });
+    assert.match(skillMd, /orange-remote takeover/);
+
+    // 2. targets / hosts alias
+    const { stdout: targetsOut } = await execFileAsync("node", [DIST_BIN, "hosts", "--json"], { env, encoding: "utf8" });
+    const targets = JSON.parse(targetsOut);
+    assert.equal(targets.ok, true);
+    assert.ok(Array.isArray(targets.targets));
+
+    // 3. takeover --dry-run (no session created)
+    const { stdout: dryOut } = await execFileAsync(
+      "node",
+      [DIST_BIN, "takeover", "--reason", "Dry run check", "--ttl", "300", "--dry-run", "--json"],
+      { env, encoding: "utf8" },
+    );
+    const dry = JSON.parse(dryOut);
+    assert.equal(dry.dry_run, true);
+    assert.equal(dry.body.ttl_seconds, 300);
+
+    // 4. live takeover -> status -> revoke -> quota
+    const { stdout: tkOut } = await execFileAsync(
+      "node",
+      [DIST_BIN, "takeover", "--reason", "CLI 2FA check", "--ttl", "300", "--json"],
+      { env, encoding: "utf8" },
+    );
+    const tk = JSON.parse(tkOut);
+    assert.ok(tk.token && tk.takeover_url);
+
+    const { stdout: stOut } = await execFileAsync("node", [DIST_BIN, "status", tk.token, "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(stOut).session.status, "waiting_human");
+
+    const { stdout: revOut } = await execFileAsync("node", [DIST_BIN, "revoke", tk.token, "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(revOut).session.status, "revoked");
+
+    const { stdout: qOut } = await execFileAsync("node", [DIST_BIN, "quota", "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(qOut).quota.used, 1);
+
+    // 5. Reject malformed/unknown options BEFORE making any live POST
+    let badErr = null;
+    try {
+      await execFileAsync(
+        "node",
+        [DIST_BIN, "takeover", "--reason", "Should not post", "--dry_run", "--json"],
+        { env, encoding: "utf8" },
+      );
+    } catch (e) {
+      badErr = e;
+    }
+    assert.ok(badErr && badErr.code === 2, "unknown flag --dry_run must fail with exit code 2");
+    assert.match(String(badErr.stderr || ""), /Unknown option '--dry_run'/);
+    // Confirm quota was NOT consumed by malformed takeover
+    const { stdout: qAfterBad } = await execFileAsync("node", [DIST_BIN, "quota", "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(qAfterBad).quota.used, 1);
+
+    // 6. Accept hyphen-prefixed session tokens in status/revoke (not misparsed as options)
+    let hyphenErr = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "status", "--hyphenToken_123456", "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      hyphenErr = e;
+    }
+    assert.ok(hyphenErr && hyphenErr.code === 1, "hyphen-prefixed token must reach gateway (exit 1), not UsageError (exit 2)");
+
+    // 7. Structured HTTP 402 quota error on stdout while exiting non-zero
+    await execFileAsync("node", [DIST_BIN, "takeover", "--reason", "Quota 2", "--json"], { env, encoding: "utf8" });
+    await execFileAsync("node", [DIST_BIN, "takeover", "--reason", "Quota 3", "--json"], { env, encoding: "utf8" });
+    let q402Err = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "takeover", "--reason", "Quota 4 over limit", "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      q402Err = e;
+    }
+    assert.ok(q402Err && q402Err.code === 1, "402 must exit non-zero");
+    const parsed402 = JSON.parse(String(q402Err.stdout || "{}"));
+    assert.equal(parsed402.ok, false);
+    assert.equal(parsed402.status, 402);
+    assert.equal(parsed402.code, "QUOTA_EXCEEDED");
+    assert.ok(parsed402.quota && parsed402.upgrade_url);
+  } finally {
+    await stub.close();
+  }
+});
+
 test("package metadata, server.json, CLI --version, and README pricing stay aligned", async () => {
   const pkg = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8"));
   const serverJson = JSON.parse(fs.readFileSync(path.resolve("server.json"), "utf8"));
