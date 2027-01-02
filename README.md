@@ -73,13 +73,13 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts) — **even if you add the MCP directly without opening the website**, both the Hosted MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.5` ship built-in MCP `initialize.instructions` that automatically guide your AI through OS-aware pairing and instant phone verification:
+Works in any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom MCP hosts) — **even if you add the MCP directly without opening the website**, both the Hosted MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.6` ship built-in MCP `initialize.instructions` that automatically guide your AI through OS-aware pairing and instant phone verification. Or paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
-Set up Orange Remote on this computer so I can control it from my phone when you need my help (works with any MCP-compatible AI agent & OS):
-1. Connect Streamable HTTP MCP at https://orangeremote.com/peek/mcp following https://orangeremote.com/SKILL.md.
-2. Call list_remote_targets and check host_setup.status. Never share my screen without explicit confirmation. If no_paired_host, explain the sharing scope for my OS, wait for confirmation, and run the matching command yourself (macOS --login --setup-app, or Windows PowerShell in a persistent/background window so verification doesn't block).
-3. As soon as list_remote_targets shows this computer online (mode: real_host, online: true) and I confirm no sensitive windows are exposed, call request_human_takeover once passing its host_id and target_id (ttl_seconds: 300, wait_for_completion: false, reason: "First-time phone verification") and send me the clickable URL right away so I can test on my phone and tap Done -> Complete & Hand Back to AI (burns permanently to HTTP 410).
+Set up Orange Remote so I can control this computer from my phone (detect my AI client and OS; keep replies to 2–4 short lines).
+
+1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (macOS/Linux; Windows: `irm https://orangeremote.com/install.ps1 | iex` + `orange-peek-connector.exe --driver peekd --guest`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
+2. Pause only for an OS permission prompt. Send me the clickable 5-min phone verification URL right away (HTTP 410 on Done; 1-click sign-in saves this computer).
 ```
 
 ### Step 1: Connect MCP (choose one)

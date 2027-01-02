@@ -4,21 +4,17 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.5";
+export const SERVER_VERSION = "0.1.6";
 export const SERVER_INSTRUCTIONS = [
-  "Orange Remote lets any MCP-compatible AI agent send the user a one-time HTTPS phone takeover link for login, 2FA, CAPTCHA, or desktop popups. Links permanently burn to HTTP 410 Gone once completed.",
+  "Orange Remote sends one-time HTTPS phone takeover links (login, 2FA, CAPTCHA, popups) that burn HTTP 410 on Done. Keep replies brief (2-4 plain lines; no long walls).",
   "",
-  "Onboarding & computer-pairing flow (when setting up or before requesting a real-computer takeover):",
-  "1. Always call `list_remote_targets` first (read-only) to inspect `online_real_hosts` and `host_setup`.",
-  "2. Never start a host connector or share the user's screen without their explicit confirmation.",
-  "3. If `online_real_hosts` is 0, branch strictly on `host_setup.status` (do not silently fall back to `cloud-sandbox-auth` when the user expects their own computer):",
-  "   - `hosts_offline`: Do NOT run `--login` (saved host credentials reject it). Help resume the existing connector with its original sharing scope (keep `--window-id` on macOS if it was paired for a single window).",
-  "   - `hosts_without_targets`: Do NOT register a duplicate host; ask the user to inspect target selection or `host_setup.account_url`.",
-  "   - `no_paired_host`: Do not make the user manually open a terminal or copy shell commands if you can run them locally. Briefly explain what will be shared on their OS and ask for explicit confirmation first:",
-  "     * macOS: user chooses single window (`--window-id <id>` before `--login`) or full desktop (background auto-start + Screen Recording & Accessibility permissions). After confirmation, run `host_setup.macos_command` yourself, pausing only for the user to approve the 8-character `/device` code in their browser and grant macOS permissions.",
-  "     * Windows: shares the FULL desktop (ask the user to close private apps and explicitly confirm full-desktop sharing first; `Ctrl+C` stops anytime). Use `host_setup.windows_command` with its environment cleanup and installer flags intact, launching `orange-peek-connector.exe` in a persistent, user-stoppable PowerShell window or background process (never block your only synchronous shell call) so you can continue verifying.",
-  "     * Linux: Linux GUI desktop hosting is not supported yet; explain they can pair any Mac or Windows computer to this same account (`host_setup.account_url`) or try the built-in `cloud-sandbox-auth` demo (10 free demos/day, does not consume monthly real-host quota).",
-  "4. Target confirmation & optional first-time verification: Before calling `request_human_takeover` for a real computer, verify the `mode: \"real_host\"` (`online: true`) target matches the intended computer and sharing scope (if multiple hosts are online or ambiguous, ask the user which computer to use) and pass its `host_id` and `target_id`. For routine login/2FA/CAPTCHA handoffs, use the actual task `reason` directly. Only after first-time pairing — and only when the user asks to test or confirms they are ready with no sensitive windows exposed — offer one optional verification link (`ttl_seconds: 300`, `wait_for_completion: false`, `reason: \"First-time phone verification\"`; note it uses 1 monthly real-host handoff, or offer `target_id: \"cloud-sandbox-auth\"` demo first). Send the clickable `takeover_url` right away (never print raw session tokens or API keys) and tell the user to tap Done -> Complete & Hand Back to AI (or Revoke Link) to permanently burn it to HTTP 410 Gone.",
+  "1. Call `list_remote_targets` first (read-only) to check `online_real_hosts` and `host_setup`.",
+  "2. Never start a connector or share the screen without explicit consent.",
+  "3. If `online_real_hosts` is 0, branch on `host_setup.status` (never silently substitute `cloud-sandbox-auth`):",
+  "   - `hosts_offline`: never run `--login`; resume keeping original scope (`--window-id` if single-window).",
+  "   - `hosts_without_targets`: ask user to check target or `host_setup.account_url`.",
+  "   - `no_paired_host`: state OS scope in 1 line (macOS: single window or desktop; Windows: full desktop, run `host_setup.windows_command` in a persistent/background PowerShell window; Linux: pair Mac/Win at `host_setup.account_url` or offer `cloud-sandbox-auth`). Once confirmed, run it yourself, pausing only for browser approval or OS permissions.",
+  "4. For `request_human_takeover` on a real host, confirm the `real_host` (`online: true`) matches the intended computer and pass `host_id` + `target_id` (real task `reason` for routine handoffs; opt-in 300s `First-time phone verification` after pairing). Send only `takeover_url` (never raw tokens/keys) and note Done -> Complete & Hand Back (or Revoke) burns HTTP 410.",
 ].join("\n");
 
 function formatError(err: unknown) {
