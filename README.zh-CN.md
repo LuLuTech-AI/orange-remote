@@ -35,12 +35,15 @@
 
 ## 三步快速上手（100% 平台无关，适配任意 MCP AI 工具）
 
-### 最省心方式：直接复制一句话发给你的 AI 工具
+### 最省心方式：直接复制一段话发给你的 AI 工具
 
-适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）：
+适用于任意支持 MCP 的 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**哪怕你没有打开官网、直接裸装了 MCP**，Hosted MCP（`https://orangeremote.com/peek/mcp`）和 `orange-remote@0.1.5` 也都在 MCP 协议层 `initialize.instructions` 里内置了同样的全流程自引导，AI 连上就会自动带你完成绑机与手机验收：
 
 ```text
-按 https://orangeremote.com/SKILL.md 把 Orange Remote MCP（https://orangeremote.com/peek/mcp）接到当前 AI 客户端，调 list_remote_targets 检查状态；如果还没绑定真实电脑，先征得我同意帮我一步绑定这台电脑（macOS --login --setup-app 或 Windows 连接器），绑好后当场给我发一条实时手机远控验证链接。
+帮我把这台电脑接到 Orange Remote，以后你卡住时发链接给我用手机控（100% 平台无关，适配任意 MCP AI 工具）：
+1. 按 https://orangeremote.com/SKILL.md 接通 Streamable HTTP MCP（https://orangeremote.com/peek/mcp）。
+2. 调用 list_remote_targets 并按 host_setup.status 分流（未经我明确确认绝不共享屏幕）。如果未绑机（no_paired_host），说明当前系统共享范围并征得我同意后，由你直接执行对应系统绑机命令（macOS 用 --login --setup-app；Windows 用独立/后台 PowerShell 窗口启动以免阻塞验证），只在需要点浏览器授权或系统权限时停一下。
+3. 电脑上线后（mode: real_host, online: true）且我确认没有敏感窗口，按确认的 host_id 与 target_id 调用一次 request_human_takeover（ttl_seconds: 300, wait_for_completion: false）把可点链接发给我，我用手机确认后点 Done -> Complete & Hand Back to AI 即永久销毁（HTTP 410）。
 ```
 
 ### 第 1 步：接入 MCP（任选其一）

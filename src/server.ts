@@ -4,7 +4,22 @@ import { OrangePeekClient } from "./client.js";
 import { OrangePeekError, QuotaExceededError } from "./protocol.js";
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.4";
+export const SERVER_VERSION = "0.1.5";
+export const SERVER_INSTRUCTIONS = [
+  "Orange Remote lets any MCP-compatible AI agent send the user a one-time HTTPS phone takeover link for login, 2FA, CAPTCHA, or desktop popups. Links permanently burn to HTTP 410 Gone once completed.",
+  "",
+  "Onboarding & computer-pairing flow (when setting up or before requesting a real-computer takeover):",
+  "1. Always call `list_remote_targets` first (read-only) to inspect `online_real_hosts` and `host_setup`.",
+  "2. Never start a host connector or share the user's screen without their explicit confirmation.",
+  "3. If `online_real_hosts` is 0, branch strictly on `host_setup.status` (do not silently fall back to `cloud-sandbox-auth` when the user expects their own computer):",
+  "   - `hosts_offline`: Do NOT run `--login` (saved host credentials reject it). Help resume the existing connector with its original sharing scope (keep `--window-id` on macOS if it was paired for a single window).",
+  "   - `hosts_without_targets`: Do NOT register a duplicate host; ask the user to inspect target selection or `host_setup.account_url`.",
+  "   - `no_paired_host`: Do not make the user manually open a terminal or copy shell commands if you can run them locally. Briefly explain what will be shared on their OS and ask for explicit confirmation first:",
+  "     * macOS: user chooses single window (`--window-id <id>` before `--login`) or full desktop (background auto-start + Screen Recording & Accessibility permissions). After confirmation, run `host_setup.macos_command` yourself, pausing only for the user to approve the 8-character `/device` code in their browser and grant macOS permissions.",
+  "     * Windows: shares the FULL desktop (ask the user to close private apps and explicitly confirm full-desktop sharing first; `Ctrl+C` stops anytime). Use `host_setup.windows_command` with its environment cleanup and installer flags intact, launching `orange-peek-connector.exe` in a persistent, user-stoppable PowerShell window or background process (never block your only synchronous shell call) so you can continue verifying.",
+  "     * Linux: Linux GUI desktop hosting is not supported yet; explain they can pair any Mac or Windows computer to this same account (`host_setup.account_url`) or try the built-in `cloud-sandbox-auth` demo (10 free demos/day, does not consume monthly real-host quota).",
+  "4. Target confirmation & optional first-time verification: Before calling `request_human_takeover` for a real computer, verify the `mode: \"real_host\"` (`online: true`) target matches the intended computer and sharing scope (if multiple hosts are online or ambiguous, ask the user which computer to use) and pass its `host_id` and `target_id`. For routine login/2FA/CAPTCHA handoffs, use the actual task `reason` directly. Only after first-time pairing — and only when the user asks to test or confirms they are ready with no sensitive windows exposed — offer one optional verification link (`ttl_seconds: 300`, `wait_for_completion: false`, `reason: \"First-time phone verification\"`; note it uses 1 monthly real-host handoff, or offer `target_id: \"cloud-sandbox-auth\"` demo first). Send the clickable `takeover_url` right away (never print raw session tokens or API keys) and tell the user to tap Done -> Complete & Hand Back to AI (or Revoke Link) to permanently burn it to HTTP 410 Gone.",
+].join("\n");
 
 function formatError(err: unknown) {
   if (err instanceof QuotaExceededError) {
@@ -56,14 +71,19 @@ function formatError(err: unknown) {
 }
 
 export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
-  const server = new McpServer({
-    name: SERVER_NAME,
-    version: SERVER_VERSION,
-  });
+  const server = new McpServer(
+    {
+      name: SERVER_NAME,
+      version: SERVER_VERSION,
+    },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+    },
+  );
 
   server.tool(
     "list_remote_targets",
-    "List online remote hosts/windows bound to your account plus the built-in interactive Cloud Sandbox target. When online_real_hosts is 0, also returns a platform-agnostic host_setup guide (no_paired_host / hosts_offline / hosts_without_targets); ask for explicit user consent before running a host connector, and once a computer is online offer an immediate live phone verification URL via request_human_takeover.",
+    "List online remote hosts/windows bound to your account plus the built-in interactive Cloud Sandbox target. When online_real_hosts is 0, also returns a platform-agnostic host_setup guide (no_paired_host / hosts_offline / hosts_without_targets); ask for explicit user consent before starting a host connector, and once a computer is online offer an immediate live phone verification URL via request_human_takeover.",
     {},
     async () => {
       try {
@@ -79,7 +99,7 @@ export function createOrangePeekMcpServer(client: OrangePeekClient): McpServer {
 
   server.tool(
     "request_human_takeover",
-    "Mint a short-lived one-time HTTPS remote takeover URL for any MCP-compatible AI agent blocked on login, 2FA, CAPTCHA, or desktop popups — or to give the user an immediate live phone verification link (e.g., ttl_seconds: 300) right after pairing a computer. Links permanently burn to HTTP 410 Gone once the user clicks Complete & Hand Back to AI.",
+    "Mint a short-lived one-time HTTPS remote takeover URL for any MCP-compatible AI agent blocked on login, 2FA, CAPTCHA, or desktop popups — or for an opt-in live phone verification link (e.g., ttl_seconds: 300, wait_for_completion: false) after first-time pairing. For a real computer, pass its confirmed real_host host_id and target_id from list_remote_targets; for the built-in Cloud Sandbox demo (mode: cloud_sandbox), pass target_id: 'cloud-sandbox-auth' and omit host_id. Links permanently burn to HTTP 410 Gone once the user taps Done -> Complete & Hand Back to AI (or Revoke Link).",
     {
       reason: z.string().min(1).max(280).describe("Why human takeover is needed (shown to the user)."),
       host_id: z.string().optional().describe("Host from list_remote_targets. Required when target IDs match on several computers."),

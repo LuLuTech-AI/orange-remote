@@ -269,6 +269,13 @@ test("stdio MCP end-to-end tool flow, quota enforcement, and license upgrade", a
   try {
     await client.connect(transport);
 
+    const instructions = client.getInstructions() || "";
+    assert.match(instructions, /list_remote_targets/);
+    assert.match(instructions, /host_setup\.status/);
+    assert.match(instructions, /host_id/);
+    assert.match(instructions, /target_id/);
+    assert.match(instructions, /HTTP 410/);
+
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
