@@ -115,14 +115,31 @@ export function loadLocalConfig(): LocalConfig {
   return {};
 }
 
-export function resolveLocalApiKey(targetApiUrl: string): string {
+export interface CredentialMeta {
+  apiKey: string;
+  source: "env" | "config_file" | "guest_token" | "none";
+  isGuest: boolean;
+  claimUrl: string;
+}
+
+export function resolveLocalCredentialMeta(targetApiUrl: string): CredentialMeta {
   const normTarget = normalizeUrl(targetApiUrl);
   const envKey = process.env.ORANGE_REMOTE_API_KEY?.trim() || process.env.ORANGE_PEEK_API_KEY?.trim();
-  if (envKey) return envKey;
+  if (envKey) {
+    return {
+      apiKey: envKey,
+      source: "env",
+      isGuest: envKey.startsWith("opk_guest_"),
+      claimUrl: "",
+    };
+  }
 
   const custom = process.env.ORANGE_REMOTE_CONFIG_PATH?.trim() || process.env.ORANGE_PEEK_CONFIG_PATH?.trim();
   if (custom) {
-    return readMatchingKeyFromJson(custom, normTarget);
+    const key = readMatchingKeyFromJson(custom, normTarget);
+    return key
+      ? { apiKey: key, source: "config_file", isGuest: key.startsWith("opk_guest_"), claimUrl: "" }
+      : { apiKey: "", source: "none", isGuest: false, claimUrl: "" };
   }
 
   // 1. Formal REST account credentials take precedence over guest trial credentials.
@@ -138,7 +155,9 @@ export function resolveLocalApiKey(targetApiUrl: string): string {
   ];
   for (const file of formalJsonFiles) {
     const key = readMatchingKeyFromJson(file, normTarget);
-    if (key) return key;
+    if (key) {
+      return { apiKey: key, source: "config_file", isGuest: key.startsWith("opk_guest_"), claimUrl: "" };
+    }
   }
 
   // 2. Fallback to active 24h guest trial credentials strictly matching this gateway URL.
@@ -149,11 +168,16 @@ export function resolveLocalApiKey(targetApiUrl: string): string {
     const savedUrl = typeof parsed.api_url === "string" ? normalizeUrl(parsed.api_url) : "";
     const savedKey = typeof parsed.api_key === "string" ? parsed.api_key.trim() : "";
     if (savedUrl === normTarget && isRestAccountKey(savedKey)) {
-      return savedKey;
+      const claimUrl = typeof parsed.claim_url === "string" ? parsed.claim_url.trim() : "";
+      return { apiKey: savedKey, source: "guest_token", isGuest: true, claimUrl };
     }
   }
 
-  return "";
+  return { apiKey: "", source: "none", isGuest: false, claimUrl: "" };
+}
+
+export function resolveLocalApiKey(targetApiUrl: string): string {
+  return resolveLocalCredentialMeta(targetApiUrl).apiKey;
 }
 
 export function saveLocalConfig(cfg: LocalConfig): string {
@@ -231,6 +255,20 @@ export class OrangePeekClient {
     return resolveLocalApiKey(this.apiUrl);
   }
 
+  get credentialMeta(): CredentialMeta {
+    if (this.explicitApiKey !== undefined) {
+      return this.explicitApiKey
+        ? {
+            apiKey: this.explicitApiKey,
+            source: "env",
+            isGuest: this.explicitApiKey.startsWith("opk_guest_"),
+            claimUrl: "",
+          }
+        : { apiKey: "", source: "none", isGuest: false, claimUrl: "" };
+    }
+    return resolveLocalCredentialMeta(this.apiUrl);
+  }
+
   private async request<T>(
     route: string,
     init: { method?: string; body?: Record<string, unknown>; auth?: boolean; timeoutMs?: number } = {},
@@ -238,7 +276,7 @@ export class OrangePeekClient {
     const requireAuth = init.auth !== false;
     const activeKey = requireAuth ? this.apiKey : "";
     if (requireAuth && !activeKey) {
-      throw new AuthRequiredError();
+      throw new AuthRequiredError(undefined, this.apiUrl);
     }
     const headers: Record<string, string> = {
       "User-Agent": clientUserAgent(),
@@ -286,12 +324,18 @@ export class OrangePeekClient {
       }
       if (!res.ok) {
         const msg = String(payload.error ?? `HTTP ${res.status} from Orange Remote gateway`);
-        if (res.status === 401) throw new AuthRequiredError(msg);
-        if (res.status === 402 || payload.code === "QUOTA_EXCEEDED") {
+        const code = typeof payload.code === "string" && payload.code.trim() ? payload.code.trim() : "";
+        if (res.status === 401) throw new AuthRequiredError(msg, this.apiUrl);
+        if (res.status === 402 || code === "QUOTA_EXCEEDED") {
           throw new QuotaExceededError(msg, payload);
         }
-        if (res.status === 410) throw new SessionExpiredError(msg, payload);
-        throw new OrangePeekError(msg, res.status, String(payload.code ?? "API_ERROR"), payload);
+        if (
+          res.status === 410 &&
+          (!code || code === "SESSION_CLOSED" || code === "SESSION_EXPIRED" || code === "SESSION_REVOKED")
+        ) {
+          throw new SessionExpiredError(msg, payload);
+        }
+        throw new OrangePeekError(msg, res.status, code || "API_ERROR", payload);
       }
       return payload as T;
     } finally {

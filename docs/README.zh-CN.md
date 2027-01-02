@@ -37,7 +37,7 @@
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.11`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.12`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -73,17 +73,23 @@ irm https://orangeremote.com/install.ps1 | iex
 **方式二：本地 Agent CLI & `npx` stdio MCP（零 Node 二进制或 Node.js 20+）**
 
 ```bash
-# 本地 AI 0 重启直接调 CLI（通过 ~/.local/bin/orange-remote 或 npx -y orange-remote）
+# 2-3 步免登录极速上手（npm i -g orange-remote 或 npx -y orange-remote）
+orange-remote guest --json                     # 1. 免登录开启 24h 试用（含手机 0 输码一键认领 claim_url）
+orange-remote pair --guest                     # 2. 一键安装并配对本机 Mac/Windows 宿主机（返回已确认 host_id 与 target_id）
+orange-remote takeover --host-id <host_id> --target-id <target_id> --reason "完成 2FA 登录" --ttl 300 --json
+
+# 或跳过绑机，直接体验云端交互沙盒：
+orange-remote takeover --target-id cloud-sandbox-auth --reason "Try Cloud Sandbox" --ttl 300 --json
+
+# 可选：把离线内置 SKILL.md 一键装入本机 AI 客户端目录（~/.claude / ~/.codex / ~/.agents 等）
+orange-remote skills install
+
+# 或浏览器/手机设备码正式登录（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
+orange-remote login --json
 orange-remote doctor --json
 orange-remote targets --json
-orange-remote takeover --reason "完成 2FA 登录" --host-id <host_id> --target-id <target_id> --ttl 300 --json
 orange-remote status <token> --wait 60 --json
 orange-remote revoke <token> --json
-orange-remote skills read   # 离线内置 Skill 指引，永不与程序版本脱节
-
-# 或创建免费账号（每月 10 次真机接管 + 不计入月额的云端沙盒体验）
-npx -y orange-remote setup --email you@example.com
-npx -y orange-remote doctor
 ```
 
 `orange-remote` 每次调用自动热读本机统一 `0600` 凭证（`~/.orange-remote/config.json`、`~/.config/orange-remote/credentials.json` 或当前网关对应的 `guest-token.json`，全平台一致），从免登录试用到一键认领转正**全程无需重启 AI 客户端**。
@@ -125,7 +131,7 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with
 | 层级 | 可见性 | 是否在本仓库 |
 |---|---|---|
 | MCP 6 个工具 + `orangeremote://quota` 资源 | Apache-2.0 开源 | 是 |
-| CLI 初始化（`setup` / `doctor` / `plans`） | Apache-2.0 开源 | 是 |
+| CLI 全套命令（`guest` / `pair` / `takeover` / `doctor` / `skills install` / `login` / `plans`） | Apache-2.0 开源 | 是 |
 | 客户端配置模板（Claude Code / Codex / Cursor / Claude Desktop） | Apache-2.0 开源 | 是 |
 | 静态与 Git 历史零泄露扫描（`npm run check:leaks`） | Apache-2.0 开源 | 是 |
 | 原生 macOS / Windows 采集、传输与输入注入引擎 | 闭源宿主组件 | 否 |

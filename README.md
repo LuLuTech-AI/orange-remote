@@ -73,7 +73,7 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.11` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.12` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -113,17 +113,23 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --device-login
 **Option B — Agent CLI & `npx` stdio MCP (Node.js 20+ or zero-Node binary)**
 
 ```bash
-# Instant CLI-First commands (0 MCP restart, works via ~/.local/bin/orange-remote or npx -y orange-remote)
+# 2-3 step zero-login quickstart (works via npm i -g orange-remote or npx -y orange-remote)
+orange-remote guest --json                     # 1. Start/reuse 24h Guest Trial (+ 1-click claim_url)
+orange-remote pair --guest                     # 2. Pair this Mac/Windows computer (returns confirmed host_id & target_id)
+orange-remote takeover --host-id <host_id> --target-id <target_id> --reason "Finish 2FA login" --ttl 300 --json
+
+# Or try the interactive Cloud Sandbox right away without pairing a computer:
+orange-remote takeover --target-id cloud-sandbox-auth --reason "Try Cloud Sandbox" --ttl 300 --json
+
+# Optional: install bundled SKILL.md into detected AI client dirs (~/.claude, ~/.codex, ~/.agents, etc.)
+orange-remote skills install
+
+# Or sign in via browser/phone code (10 real-host handoffs/mo + unlimited Cloud Sandbox demos)
+orange-remote login --json
 orange-remote doctor --json
 orange-remote targets --json
-orange-remote takeover --reason "Finish 2FA login" --host-id <host_id> --target-id <target_id> --ttl 300 --json
 orange-remote status <token> --wait 60 --json
 orange-remote revoke <token> --json
-orange-remote skills read   # offline bundled agent guide
-
-# Or create/sign in to a free account (10 real-host handoffs/mo + Cloud Sandbox demos)
-npx -y orange-remote setup --email you@example.com
-npx -y orange-remote doctor
 ```
 
 `orange-remote` automatically hot-reads your unified `0600` local credential store (`~/.orange-remote/config.json`, `~/.config/orange-remote/credentials.json`, or active `guest-token.json` across macOS, Linux, and Windows) on every call, so switching from guest trial to a signed-in account takes effect immediately with zero client restart and zero platform-specific env vars.
@@ -216,7 +222,7 @@ git clone https://github.com/LuLuTech-AI/orange-remote.git
 cd orange-remote
 npm install
 npm run build
-node dist/index.js setup --email you@example.com
+node dist/index.js guest --json
 ```
 
 </details>
@@ -268,7 +274,7 @@ This repository contains only the thin Apache-2.0 MCP wrapper and CLI bootstrap.
 | Component | License / Visibility | In this repo |
 |---|---|---|
 | MCP stdio server (6 tools + `orangeremote://quota` resource) | Open source (Apache-2.0) | Yes |
-| CLI bootstrap (`setup`, `doctor`, `plans`) | Open source (Apache-2.0) | Yes |
+| CLI commands (`guest`, `pair`, `takeover`, `doctor`, `skills install`, `login`, `plans`) | Open source (Apache-2.0) | Yes |
 | Client templates (Claude Code, Codex, Cursor, Claude Desktop) | Open source (Apache-2.0) | Yes |
 | Static and git-history zero-leak scanner (`npm run check:leaks`) | Open source (Apache-2.0) | Yes |
 | Native macOS/Windows capture, streaming, and input injection | Proprietary host engine | No |

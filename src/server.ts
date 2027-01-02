@@ -12,7 +12,7 @@ export const SERVER_INSTRUCTIONS = [
   "3. If no real host is online, branch on `host_setup.status` (never substitute the cloud demo):",
   "   - `hosts_offline`: never run `--login`; resume keeping original scope (`--window-id` if single-window).",
   "   - `hosts_without_targets`: ask user to check the shared target or `host_setup.account_url`.",
-  "   - `no_paired_host`: state OS scope in 1 line (macOS: window or desktop; Windows: full desktop, run `host_setup.windows_command` in a persistent/background PowerShell window; Linux: pair Mac/Win at `host_setup.account_url` or offer the demo). Once confirmed, run it, pausing only for approval or OS permissions.",
+  "   - `no_paired_host`: state OS scope in 1 line (macOS: window or desktop, run `host_setup.macos_command`; Windows: full desktop, run `host_setup.windows_command` in a persistent/background PowerShell window; Linux: pair Mac/Win at `host_setup.account_url` or offer the demo). Only use `--guest` for active guest trials; if a guest `claim_url` is already present, prefer it for 1-click sign-in instead of re-running `orange-remote login`. Once confirmed, run it, pausing only for approval or OS permissions.",
   "4. For `request_human_takeover` on a real host, confirm the intended computer and pass `host_id` + `target_id` (real `reason` normally; 300s `First-time phone verification` after pairing). Send only `takeover_url` with its returned expiry (5 min for verification links) and note Done -> Complete & Hand Back (or Revoke Link) burns HTTP 410; closing the tab lets it auto-expire.",
 ].join("\n");
 

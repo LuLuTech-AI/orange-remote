@@ -7,7 +7,7 @@
  */
 
 export const SERVER_NAME = "orange-remote";
-export const SERVER_VERSION = "0.1.11";
+export const SERVER_VERSION = "0.1.12";
 
 export interface RemoteTarget {
   target_id: string;
@@ -24,6 +24,7 @@ export interface RemoteTarget {
 export interface HostSetupHint {
   status: "no_paired_host" | "hosts_offline" | "hosts_without_targets" | string;
   message: string;
+  pair_command?: string;
   macos_command: string;
   windows_command: string;
   linux_note: string;
@@ -152,11 +153,15 @@ export class OrangePeekError extends Error {
 }
 
 export class AuthRequiredError extends OrangePeekError {
+  readonly apiUrl?: string;
+
   constructor(
-    message = "Orange Remote credentials are missing or invalid. Sign in via your MCP client's browser OAuth flow, run `curl -fsSL https://orangeremote.com/install.sh | bash`, or run `orange-remote setup --email you@example.com`.",
+    message = "Orange Remote credentials are missing or invalid. Start a zero-login 24h Guest Trial with `orange-remote guest --json` (then `orange-remote pair --guest` to connect this computer), or sign in via `orange-remote login --json`.",
+    apiUrl?: string,
   ) {
     super(message, 401, "AUTH_REQUIRED");
     this.name = "AuthRequiredError";
+    this.apiUrl = apiUrl;
   }
 }
 

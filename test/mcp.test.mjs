@@ -8,6 +8,17 @@ import test from "node:test";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import {
+  buildPairPlan,
+  cliInvocationPrefix,
+  extractSavedWindowScope,
+  formatOfflineResumeCommand,
+  matchPairedTarget,
+  parseMacSetupReadiness,
+  parseSavedConnectorScope,
+  psQuoteArg,
+  shellQuoteArg,
+} from "../dist/index.js";
 import { OrangePeekClient, loadLocalConfig, resolveLocalApiKey, saveLocalConfig, validateApiUrl } from "../dist/client.js";
 
 const execFileAsync = promisify(execFile);
@@ -605,6 +616,393 @@ test("package metadata, server.json, CLI --version, and README pricing stay alig
   assert.deepEqual(rootReadmes, ["README.md"], `npm tarball root README set must be strictly ["README.md"], got: ${rootReadmes.join(", ")}`);
   assert.match(readmeEn, /utm_source=npm_github&(?:amp;)?utm_medium=readme/);
   assert.match(readmeZh, /utm_source=github&(?:amp;)?utm_medium=readme_zh/);
+  assert.doesNotMatch(readmeEn, /setup --email/, "README.md must guide users to guest/pair/login, not deprecated setup --email");
+  assert.doesNotMatch(readmeZh, /setup --email/, "README.zh-CN.md must guide users to guest/pair/login, not deprecated setup --email");
+  assert.equal(Boolean(pkg.scripts?.postinstall), false, "package.json must never ship a postinstall hook");
+});
+
+test("v0.1.12 cold-start JSON contract: 401/UsageError stdout JSON, doctor/guest next_command, pair plans, and skills install", async () => {
+  const stub = await startStubGateway();
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "orange-v0112-e2e-"));
+  fs.mkdirSync(path.join(tmpHome, ".claude"), { recursive: true });
+  fs.mkdirSync(path.join(tmpHome, ".codex"), { recursive: true });
+  const env = {
+    ...process.env,
+    HOME: tmpHome,
+    USERPROFILE: tmpHome,
+    XDG_CONFIG_HOME: path.join(tmpHome, ".config"),
+    LOCALAPPDATA: path.join(tmpHome, "AppData"),
+    ORANGE_REMOTE_API_URL: stub.url,
+    ORANGE_REMOTE_API_KEY: "",
+    ORANGE_PEEK_API_KEY: "",
+    ORANGE_REMOTE_CONFIG_PATH: "",
+    ORANGE_PEEK_CONFIG_PATH: "",
+  };
+  try {
+    // 1. Cold-start --help surfaces 2-3 step Agent Quickstart & skills install
+    const { stdout: helpOut } = await execFileAsync("node", [DIST_BIN, "--help"], { env, encoding: "utf8" });
+    assert.match(helpOut, /AGENT QUICKSTART/);
+    assert.match(helpOut, /orange-remote guest --json/);
+    assert.match(helpOut, /orange-remote pair --guest/);
+    assert.match(helpOut, /orange-remote skills install/);
+
+    // 2. Unauthenticated doctor --json includes authenticated=false, credential_source=none, next_command
+    const { stdout: docColdOut } = await execFileAsync("node", [DIST_BIN, "doctor", "--json"], { env, encoding: "utf8" });
+    const docCold = JSON.parse(docColdOut);
+    assert.equal(docCold.ok, true);
+    assert.equal(docCold.authenticated, false);
+    assert.equal(docCold.has_api_key, false);
+    assert.equal(docCold.credential_source, "none");
+    assert.equal(docCold.next_command, `orange-remote guest --api-url ${stub.url} --json`);
+
+    // 3. Unauthenticated targets --json MUST emit valid JSON on stdout (never empty stdout!)
+    let authErr = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "targets", "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      authErr = e;
+    }
+    assert.ok(authErr && authErr.code === 1, "unauthenticated targets must exit 1");
+    const authJson = JSON.parse(String(authErr.stdout || ""));
+    assert.equal(authJson.ok, false);
+    assert.equal(authJson.status, 401);
+    assert.equal(authJson.code, "AUTH_REQUIRED");
+    assert.equal(authJson.next_command, `orange-remote guest --api-url ${stub.url} --json`);
+    assert.equal(authJson.login_command, `orange-remote login --api-url ${stub.url} --json`);
+    assert.equal(authJson.pair_command, `orange-remote pair --guest --api-url ${stub.url}`);
+    assert.doesNotMatch(authJson.error, /setup --email/);
+
+    // 4. UsageError with --json also emits valid JSON on stdout
+    let usageErr = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "targets", "--bogus-flag", "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      usageErr = e;
+    }
+    assert.ok(usageErr && usageErr.code === 2);
+    const usageJson = JSON.parse(String(usageErr.stdout || ""));
+    assert.equal(usageJson.ok, false);
+    assert.equal(usageJson.code, "USAGE_ERROR");
+
+    // 5. guest --json includes claim_note, pair_command, sandbox_command (--target-id cloud-sandbox-auth), and propagates custom --api-url
+    const { stdout: guestOut } = await execFileAsync("node", [DIST_BIN, "guest", "--api-url", stub.url, "--json"], { env, encoding: "utf8" });
+    const guest = JSON.parse(guestOut);
+    assert.equal(guest.ok, true);
+    assert.equal(guest.pair_command, `orange-remote pair --guest --api-url ${stub.url}`);
+    assert.match(guest.sandbox_command, /--target-id cloud-sandbox-auth/);
+    assert.match(guest.sandbox_command, new RegExp(`--api-url ${stub.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    assert.match(guest.claim_note, /do NOT re-run 'orange-remote login'/);
+    assert.ok(guest.next_command);
+
+    // 6. Authenticated doctor --json & targets --json: when gateway returns formal plan (claimed guest key),
+    // stale guest/claim metadata MUST be suppressed and pairing defaults to account mode (not --guest).
+    const { stdout: docAuthedOut } = await execFileAsync("node", [DIST_BIN, "doctor", "--json"], { env, encoding: "utf8" });
+    const docAuthed = JSON.parse(docAuthedOut);
+    assert.equal(docAuthed.authenticated, true);
+    assert.equal(docAuthed.has_api_key, true);
+    assert.equal(docAuthed.credential_source, "guest_token");
+    assert.equal(docAuthed.claim_url, undefined, "claimed account (plan=free) must not expose stale guest claim_url");
+    assert.equal(docAuthed.pair_command, `orange-remote pair --api-url ${stub.url}`);
+    assert.match(docAuthed.sandbox_command, /--target-id cloud-sandbox-auth/);
+    assert.ok(docAuthed.next_command);
+
+    const { stdout: tgtOut } = await execFileAsync("node", [DIST_BIN, "targets", "--json"], { env, encoding: "utf8" });
+    const tgt = JSON.parse(tgtOut);
+    assert.equal(tgt.ok, true);
+    assert.equal(tgt.claim_url, undefined, "formal gateway host_setup (--login) must suppress stale guest claim_url");
+    assert.equal(tgt.pair_command, `orange-remote pair --api-url ${stub.url}`);
+    assert.ok(tgt.next_command);
+
+    // 7. buildPairPlan covers macOS (--guest --setup-app, --window-id, empty window-id rejection), Windows, Linux & custom gateway origin
+    const macGuest = buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false });
+    assert.equal(macGuest.supported_host, true);
+    assert.match(macGuest.command, /--guest --setup-app/);
+    assert.equal(macGuest.manifest_url, "https://orangeremote.com/releases/manifest.json");
+    assert.match(macGuest.sandbox_command, /--target-id cloud-sandbox-auth/);
+    const customRootPlan = buildPairPlan("darwin", { apiUrl: "http://127.0.0.1:18770", guest: true, verify: true });
+    assert.equal(customRootPlan.site_base, "http://127.0.0.1:18770", "custom non-/peek gateway must never silently switch to production");
+    assert.equal(customRootPlan.manifest_url, "http://127.0.0.1:18770/releases/manifest.json");
+    const macWin = buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: false, verify: false, windowId: "4201" });
+    assert.match(macWin.command, /--window-id 4201 --login --setup-app/);
+    assert.throws(() => buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false, windowId: "", hasWindowIdFlag: true }), /positive numeric/);
+    assert.throws(() => buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false, windowId: "   ", hasWindowIdFlag: true }), /positive numeric/);
+    assert.throws(() => buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false, windowId: "12;rm -rf /" }));
+    assert.throws(() => buildPairPlan("win32", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false, windowId: "42" }));
+    assert.throws(() => buildPairPlan("darwin", { apiUrl: "https://orangeremote.com/peek", guest: false, verify: true }));
+    const winGuest = buildPairPlan("win32", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false });
+    assert.equal(winGuest.supported_host, true);
+    assert.match(winGuest.command, /orange-peek-connector\.exe/);
+    const linPlan = buildPairPlan("linux", { apiUrl: "https://orangeremote.com/peek", guest: true, verify: false });
+    assert.equal(linPlan.supported_host, false);
+    assert.match(linPlan.next_command, /--target-id cloud-sandbox-auth/);
+
+    // 7b. CLI rejects --window-id "" instead of expanding to full desktop
+    let emptyWinErr = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "pair", "--guest", "--window-id", "", "--dry-run", "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      emptyWinErr = e;
+    }
+    assert.ok(emptyWinErr && emptyWinErr.code === 2);
+    assert.equal(JSON.parse(String(emptyWinErr.stdout || "")).code, "USAGE_ERROR");
+
+    // 7c. Safe shell/PowerShell quoting, native scope parsing (including custom target_id & unknown fail-closed), npx prefix detection, strict target matching
+    assert.equal(shellQuoteArg("peekd-desktop"), "peekd-desktop");
+    assert.equal(shellQuoteArg("Window 7"), "'Window 7'");
+    assert.equal(shellQuoteArg("$(id)"), "'$(id)'");
+    assert.equal(psQuoteArg("C:\\Users\\A B\\connector.exe"), "'C:\\Users\\A B\\connector.exe'");
+    assert.equal(cliInvocationPrefix("/tmp/_npx/abc/node_modules/.bin/orange-remote", undefined), "npx -y orange-remote");
+    assert.equal(cliInvocationPrefix("/usr/local/bin/orange-remote", undefined), "orange-remote");
+    assert.deepEqual(
+      parseSavedConnectorScope({ api_url: "https://orangeremote.com/peek", scope: "peekd-window-42", target_id: "signin" }, "https://orangeremote.com/peek"),
+      { kind: "window", windowId: "42", customTargetId: "signin" },
+    );
+    assert.equal(
+      formatOfflineResumeCommand(
+        "macos",
+        "/opt/or-test/.local/bin/orange-peek-connector",
+        "https://orangeremote.com/peek",
+        "/opt/or-test/.config/orange-remote/connector.json",
+        { kind: "window", windowId: "42", customTargetId: "signin" },
+      ),
+      "/opt/or-test/.local/bin/orange-peek-connector --driver peekd --api-url https://orangeremote.com/peek --state-file /opt/or-test/.config/orange-remote/connector.json --window-id 42 --target-id signin",
+    );
+    assert.equal(
+      formatOfflineResumeCommand(
+        "windows",
+        "C:\\Users\\Dev\\AppData\\Local\\orange-remote\\bin\\orange-peek-connector.exe",
+        "https://orangeremote.com/peek",
+        "C:\\Users\\Dev\\.config\\orange-remote\\connector.json",
+        { kind: "desktop" },
+      ),
+      "& 'C:\\Users\\Dev\\AppData\\Local\\orange-remote\\bin\\orange-peek-connector.exe' --driver peekd --api-url https://orangeremote.com/peek --state-file 'C:\\Users\\Dev\\.config\\orange-remote\\connector.json'",
+    );
+    assert.equal(
+      formatOfflineResumeCommand("macos", "/bin/c", "https://orangeremote.com/peek", "/tmp/s.json", { kind: "unknown", raw: "custom-scope" }),
+      null,
+      "unknown saved scope must fail closed",
+    );
+    assert.equal(extractSavedWindowScope({ api_url: "https://orangeremote.com/peek", scope: "window:4201", target_id: "peekd-window-4201" }, "https://orangeremote.com/peek"), "4201");
+    assert.equal(extractSavedWindowScope({ api_url: "https://orangeremote.com/peek", scope: "desktop", target_id: "peekd-desktop" }, "https://orangeremote.com/peek"), null);
+    const otherHostTarget = { target_id: "peekd-desktop", host_id: "host_other", host_name: "Other", title: "Other", platform: "macos", mode: "real_host", driver: "peekd", online: true, last_seen_ms_ago: 100 };
+    const myDesktopTarget = { target_id: "peekd-desktop", host_id: "host_mine", host_name: "Mine", title: "Desktop", platform: "macos", mode: "real_host", driver: "peekd", online: true, last_seen_ms_ago: 100 };
+    const myHostTarget = { target_id: "peekd-window-4201", host_id: "host_mine", host_name: "Mine", title: "Window", platform: "macos", mode: "real_host", driver: "peekd", online: true, last_seen_ms_ago: 100 };
+    assert.equal(matchPairedTarget([otherHostTarget], "host_mine", "peekd-desktop"), null, "must never match an unrelated computer");
+    assert.equal(matchPairedTarget([myDesktopTarget], "host_mine", "peekd-desktop", "4201"), null, "requested window must never match a desktop target");
+    assert.equal(matchPairedTarget([myDesktopTarget], "host_mine", "peekd-window-4201"), null, "missing saved target must never fall back to desktop");
+    assert.equal(matchPairedTarget([otherHostTarget, myHostTarget], "host_mine", "peekd-window-4201", "4201")?.host_id, "host_mine");
+    const customWinTarget = { target_id: "signin", host_id: "host_mine", host_name: "Mine", title: "Sign in", platform: "macos", mode: "real_host", driver: "peekd", online: true, last_seen_ms_ago: 100 };
+    assert.equal(matchPairedTarget([customWinTarget], "host_mine", "signin", "42", "signin")?.target_id, "signin", "must match preserved custom target_id on window resume");
+    assert.equal(matchPairedTarget([myDesktopTarget], "host_mine", "signin", "42", "signin"), null, "must never match desktop when custom window target is absent");
+    assert.doesNotMatch(macGuest.command, /curl |irm /i, "pair plan command must reflect direct binary invocation, not remote shell scripts");
+    assert.deepEqual(parseMacSetupReadiness('log line\n{"screen_recording":true,"accessibility":false,"remote_ready":false}\n'), {
+      remote_ready: false,
+      screen_recording: true,
+      accessibility: false,
+    });
+    assert.equal(parseMacSetupReadiness('{"screen_recording":true,"accessibility":true,"remote_ready":true}').remote_ready, true);
+
+    // 8. CLI pair --dry-run --json MUST NOT send any network request or credentials even with env API key + custom --api-url
+    const reqCountBeforeDryRun = stub.seenRequests.length;
+    const { stdout: pairDryOut } = await execFileAsync(
+      "node",
+      [DIST_BIN, "pair", "--dry-run", "--api-url", stub.url, "--json"],
+      { env: { ...env, ORANGE_REMOTE_API_KEY: "opk_should_never_be_sent_on_dry_run" }, encoding: "utf8" },
+    );
+    const pairDry = JSON.parse(pairDryOut);
+    assert.equal(pairDry.ok, true);
+    assert.equal(pairDry.dry_run, true);
+    assert.equal(stub.seenRequests.length, reqCountBeforeDryRun, "pair --dry-run must perform ZERO network requests");
+
+    // 9. Explicit skills install writes orange-remote-mcp/SKILL.md and NEVER overwrites orange-remote/SKILL.md (Hub skill)
+    const hubSkillPath = path.join(tmpHome, ".claude", "skills", "orange-remote", "SKILL.md");
+    fs.mkdirSync(path.dirname(hubSkillPath), { recursive: true });
+    fs.writeFileSync(hubSkillPath, "---\nname: orange-remote\n---\nHub listener skill\n");
+    const { stdout: skillInstOut } = await execFileAsync("node", [DIST_BIN, "skills", "install", "--json"], { env, encoding: "utf8" });
+    const skillInst = JSON.parse(skillInstOut);
+    assert.equal(skillInst.ok, true);
+    assert.equal(skillInst.skill, "orange-remote-mcp");
+    assert.equal(skillInst.installed.length, 2);
+    assert.equal(fs.readFileSync(hubSkillPath, "utf8"), "---\nname: orange-remote\n---\nHub listener skill\n", "must preserve Hub orange-remote/SKILL.md");
+    for (const p of skillInst.installed) {
+      assert.match(p, /orange-remote-mcp[\\/]+SKILL\.md$/);
+      assert.ok(fs.existsSync(p), `expected SKILL.md at ${p}`);
+      const content = fs.readFileSync(p, "utf8");
+      assert.match(content, /orange-remote pair --guest/);
+      assert.match(content, /claim_url/);
+    }
+    // Unrelated user file at orange-remote-mcp/SKILL.md must not be overwritten
+    const customSkillDir = path.join(tmpHome, "custom-skills");
+    const foreignSkill = path.join(customSkillDir, "orange-remote-mcp", "SKILL.md");
+    fs.mkdirSync(path.dirname(foreignSkill), { recursive: true });
+    fs.writeFileSync(foreignSkill, "# My unrelated personal notes\n");
+    let conflictErr = null;
+    try {
+      await execFileAsync("node", [DIST_BIN, "skills", "install", "--dir", customSkillDir, "--json"], { env, encoding: "utf8" });
+    } catch (e) {
+      conflictErr = e;
+    }
+    assert.ok(conflictErr && conflictErr.code === 1);
+    assert.equal(JSON.parse(String(conflictErr.stdout || "")).code, "SKILL_FILE_CONFLICT");
+
+    // 10. Non-session HTTP 410 (e.g. LEGACY_REGISTER_DISABLED) preserves its real gateway error code (never SESSION_CLOSED)
+    const legacy410Srv = http.createServer((_req, res) => {
+      res.writeHead(410, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({
+        ok: false,
+        code: "LEGACY_REGISTER_DISABLED",
+        error: "Unverified email-only registration is disabled.",
+        next_command: "orange-remote guest --json",
+      }));
+    });
+    await new Promise((r) => legacy410Srv.listen(0, "127.0.0.1", r));
+    const lAddr = legacy410Srv.address();
+    try {
+      let regErr = null;
+      try {
+        await execFileAsync("node", [DIST_BIN, "setup", "--email", "u@example.com", "--api-url", `http://127.0.0.1:${lAddr.port}`, "--json"], { env, encoding: "utf8" });
+      } catch (e) {
+        regErr = e;
+      }
+      assert.ok(regErr && regErr.code === 1);
+      const regJson = JSON.parse(String(regErr.stdout || ""));
+      assert.equal(regJson.status, 410);
+      assert.equal(regJson.code, "LEGACY_REGISTER_DISABLED");
+      assert.equal(regJson.next_command, "orange-remote guest --json");
+    } finally {
+      await new Promise((r) => legacy410Srv.close(r));
+    }
+
+    // 11. hosts_offline state in doctor/targets must NOT recommend new pair command
+    const offlineSrv = http.createServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      if (req.url === "/health") return res.end(JSON.stringify({ ok: true, service: "stub", version: "1.3.0" }));
+      if (req.url === "/api/v1/account") {
+        return res.end(JSON.stringify({
+          ok: true, account_id: "acct_1", email: "dev@example.com", name: "Dev", hosts: [],
+          quota: { plan: "free", plan_name: "Free", ym: "2027-01", used: 0, limit: 10, remaining: 10, max_ttl_seconds: 900, max_hosts: 1, watermark: true, plan_expires_at: 0, plan_expires_at_iso: "", upgrade_url: "" },
+        }));
+      }
+      if (req.url === "/api/v1/targets") {
+        return res.end(JSON.stringify({
+          ok: true, online_real_hosts: 0, paired_real_hosts: 1,
+          targets: [{ target_id: "cloud-sandbox-auth", host_id: "", host_name: "Cloud", title: "Sandbox", platform: "cloud", mode: "cloud_sandbox", driver: "sandbox", online: true, last_seen_ms_ago: 0 }],
+          host_setup: {
+            status: "hosts_offline",
+            message: "Paired computer is offline.",
+            macos_command: "~/.local/bin/orange-peek-connector --driver peekd --window-id <original>",
+            windows_command: "orange-peek-connector.exe --driver peekd",
+            linux_note: "Linux note",
+            scope_note: "Scope note",
+            account_url: "https://orangeremote.com/account",
+            macos_docs_url: "https://orangeremote.com/docs/macos-headless",
+            windows_docs_url: "https://orangeremote.com/docs/windows-host",
+          },
+        }));
+      }
+      return res.end(JSON.stringify({ ok: false }));
+    });
+    await new Promise((r) => offlineSrv.listen(0, "127.0.0.1", r));
+    const oAddr = offlineSrv.address();
+    try {
+      const offEnv = { ...env, ORANGE_REMOTE_API_URL: `http://127.0.0.1:${oAddr.port}`, ORANGE_REMOTE_API_KEY: "opk_live_offline_test" };
+      const { stdout: offDocOut } = await execFileAsync("node", [DIST_BIN, "doctor", "--json"], { env: offEnv, encoding: "utf8" });
+      const offDoc = JSON.parse(offDocOut);
+      assert.equal(offDoc.pair_command, undefined, "hosts_offline must not suggest new pair_command");
+      assert.doesNotMatch(String(offDoc.next_command || ""), /orange-remote pair|<original_window_id/);
+      const { stdout: offTgtOut } = await execFileAsync("node", [DIST_BIN, "targets", "--json"], { env: offEnv, encoding: "utf8" });
+      const offTgt = JSON.parse(offTgtOut);
+      assert.equal(offTgt.pair_command, undefined, "hosts_offline targets must not suggest new pair_command");
+      assert.doesNotMatch(String(offTgt.next_command || ""), /orange-remote pair|<original_window_id/);
+    } finally {
+      await new Promise((r) => offlineSrv.close(r));
+    }
+
+    // 12. Online real host doctor/targets MUST NOT use 'verification' reason (which triggers guest claim_url embedding on viewer)
+    const onlineSrv = http.createServer((req, res) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      if (req.url === "/health") return res.end(JSON.stringify({ ok: true, service: "stub", version: "1.3.0" }));
+      if (req.url === "/api/v1/account") {
+        return res.end(JSON.stringify({
+          ok: true, account_id: "acct_on", email: "g@guest.orangeremote.local", name: "Guest", hosts: [],
+          quota: { plan: "guest_trial", guest: true, plan_name: "Guest", ym: "2027-01", used: 0, limit: 3, remaining: 3, max_ttl_seconds: 300, max_hosts: 1, watermark: true, plan_expires_at: 0, plan_expires_at_iso: "", upgrade_url: "" },
+        }));
+      }
+      if (req.url === "/api/v1/targets") {
+        return res.end(JSON.stringify({
+          ok: true, online_real_hosts: 1, paired_real_hosts: 1,
+          targets: [{ target_id: "Window 7", host_id: "host_abc", host_name: "Mac", title: "Window 7", platform: "macos", mode: "real_host", driver: "peekd", online: true, last_seen_ms_ago: 100 }],
+        }));
+      }
+      return res.end(JSON.stringify({ ok: false }));
+    });
+    await new Promise((r) => onlineSrv.listen(0, "127.0.0.1", r));
+    const onAddr = onlineSrv.address();
+    try {
+      const onEnv = { ...env, ORANGE_REMOTE_API_URL: `http://127.0.0.1:${onAddr.port}`, ORANGE_REMOTE_API_KEY: "opk_guest_online_test" };
+      const { stdout: onDocOut } = await execFileAsync("node", [DIST_BIN, "doctor", "--json"], { env: onEnv, encoding: "utf8" });
+      const onDoc = JSON.parse(onDocOut);
+      assert.doesNotMatch(String(onDoc.next_command || ""), /verification/i, "general doctor next_command must never use onboarding verification reason");
+      assert.match(String(onDoc.next_command || ""), /--target-id 'Window 7'/, "target IDs with spaces must be safely shell-quoted");
+      assert.equal(onDoc.next_args?.target_id, "Window 7");
+    } finally {
+      await new Promise((r) => onlineSrv.close(r));
+    }
+
+    // 13. AuthRequiredError preserves custom gateway configured solely in config.json
+    const customCfgHome = fs.mkdtempSync(path.join(os.tmpdir(), "orange-cfg-only-gw-"));
+    try {
+      const cfgDir = path.join(customCfgHome, ".config", "orange-remote");
+      fs.mkdirSync(cfgDir, { recursive: true });
+      fs.writeFileSync(path.join(cfgDir, "config.json"), JSON.stringify({ api_url: "https://custom-gw.example/peek" }));
+      let cfgAuthErr = null;
+      try {
+        await execFileAsync("node", [DIST_BIN, "targets", "--json"], {
+          env: {
+            ...env,
+            HOME: customCfgHome,
+            XDG_CONFIG_HOME: path.join(customCfgHome, ".config"),
+            ORANGE_REMOTE_API_URL: "",
+            ORANGE_PEEK_API_URL: "",
+          },
+          encoding: "utf8",
+        });
+      } catch (e) {
+        cfgAuthErr = e;
+      }
+      assert.ok(cfgAuthErr && cfgAuthErr.code === 1);
+      const cfgAuthJson = JSON.parse(String(cfgAuthErr.stdout || ""));
+      assert.equal(cfgAuthJson.code, "AUTH_REQUIRED");
+      assert.equal(cfgAuthJson.next_command, "orange-remote guest --api-url https://custom-gw.example/peek --json");
+      assert.equal(cfgAuthJson.login_command, "orange-remote login --api-url https://custom-gw.example/peek --json");
+
+      // 14. guest --json warns and withholds follow-up commands when ORANGE_REMOTE_CONFIG_PATH shadows guest-token.json
+      const shadowCfgFile = path.join(customCfgHome, "shadow-only-url.json");
+      fs.writeFileSync(shadowCfgFile, JSON.stringify({ api_url: stub.url }));
+      const { stdout: shadowedGuestOut } = await execFileAsync(
+        "node",
+        [DIST_BIN, "guest", "--api-url", stub.url, "--json"],
+        {
+          env: {
+            ...env,
+            HOME: customCfgHome,
+            XDG_CONFIG_HOME: path.join(customCfgHome, ".config"),
+            ORANGE_REMOTE_CONFIG_PATH: shadowCfgFile,
+          },
+          encoding: "utf8",
+        },
+      );
+      const shadowedGuest = JSON.parse(shadowedGuestOut);
+      assert.equal(shadowedGuest.ok, true);
+      assert.equal(shadowedGuest.credential_conflict, true);
+      assert.equal(shadowedGuest.next_command, null);
+    } finally {
+      fs.rmSync(customCfgHome, { recursive: true, force: true });
+    }
+  } finally {
+    await stub.close();
+    fs.rmSync(tmpHome, { recursive: true, force: true });
+  }
 });
 
 test("npm client sends explicit orange-remote-npm User-Agent and npm_cli guest attribution (zero extra telemetry)", async () => {
