@@ -15,18 +15,18 @@
 </p>
 
 <p align="center">
-  <a href="https://orangeremote.com/#demo"><strong>10s Live Sandbox</strong></a> ·
+  <a href="https://orangeremote.com/?utm_source=npm_github&amp;utm_medium=readme#demo"><strong>10s Live Sandbox</strong></a> ·
   <a href="https://orangeremote.com/assets/hapi-handoff.mp4"><strong>15s Video Demo</strong></a> ·
   <a href="#quickstart"><strong>CLI &amp; MCP Quickstart</strong></a> ·
   <a href="#security-model"><strong>HTTP 410 Security</strong></a> ·
-  <a href="https://orangeremote.com/docs/"><strong>Docs</strong></a> ·
-  <a href="https://orangeremote.com/pricing"><strong>Pricing</strong></a> ·
+  <a href="https://orangeremote.com/docs/?utm_source=npm_github&amp;utm_medium=readme"><strong>Docs</strong></a> ·
+  <a href="https://orangeremote.com/pricing?utm_source=npm_github&amp;utm_medium=readme"><strong>Pricing</strong></a> ·
   <a href="https://github.com/LuLuTech-AI/orange-remote/blob/main/docs/README.zh-CN.md"><strong>中文</strong></a>
 </p>
 
 <img src="./assets/live-handoff-demo.gif" alt="Orange Remote end-to-end demo: Codex in Happy mints a public orangeremote.com link, human completes Windows 11 2FA from phone browser, taps Done, link burns with HTTP 410, and Codex resumes." width="920" />
 
-<sub>Real end-to-end capture: an AI agent mints <code>orangeremote.com/peek/s/&lt;token&gt;</code>, you complete login/2FA in your phone browser with no app installed, tap <strong>Done</strong>, the link permanently burns to <code>HTTP 410 Gone</code>, and the agent resumes. Watch the <a href="https://orangeremote.com/assets/hapi-handoff.mp4">15s Mac single-window 2FA clip</a>, the <a href="https://orangeremote.com/assets/orange-remote-demo.mp4">full 48s walkthrough</a>, or <a href="https://orangeremote.com/#demo">try the interactive Cloud Sandbox in 10 seconds</a>.</sub>
+<sub>Real end-to-end capture: an AI agent mints <code>orangeremote.com/peek/s/&lt;token&gt;</code>, you complete login/2FA in your phone browser with no app installed, tap <strong>Done</strong>, the link permanently burns to <code>HTTP 410 Gone</code>, and the agent resumes. Watch the <a href="https://orangeremote.com/assets/hapi-handoff.mp4">15s Mac single-window 2FA clip</a>, the <a href="https://orangeremote.com/assets/orange-remote-demo.mp4">full 48s walkthrough</a>, or <a href="https://orangeremote.com/?utm_source=npm_github&amp;utm_medium=readme#demo">try the interactive Cloud Sandbox in 10 seconds</a>.</sub>
 
 </div>
 
@@ -69,11 +69,11 @@ sequenceDiagram
 
 ## Quickstart (3 steps, works with any MCP AI agent)
 
-Want to see it work before installing anything? Open the hosted [Cloud Sandbox](https://orangeremote.com/#demo) in your browser to run a live 2FA handoff and inspect the `HTTP 410` burn.
+Want to see it work before installing anything? Open the hosted [Cloud Sandbox](https://orangeremote.com/?utm_source=npm_github&utm_medium=readme#demo) in your browser to run a live 2FA handoff and inspect the `HTTP 410` burn.
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.10` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.11` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -160,7 +160,7 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with
 Once paired, ask your AI agent to run `list_remote_targets` and mint an immediate verification link (`request_human_takeover` with `ttl_seconds: 300`). Open the `https://orangeremote.com/peek/s/...` link on your phone, confirm you see and can control the screen, then tap **Done** — the link immediately burns to `HTTP 410 Gone`.
 
 - Official agent guide: [`https://orangeremote.com/SKILL.md`](https://orangeremote.com/SKILL.md)
-- Manage paired computers & billing: [`https://orangeremote.com/account`](https://orangeremote.com/account)
+- Manage paired computers & billing: [`https://orangeremote.com/account`](https://orangeremote.com/account?utm_source=npm_github&utm_medium=readme)
 
 ## MCP clients
 
@@ -284,11 +284,11 @@ Cloud Sandbox demos (`cloud-sandbox-auth`) never consume monthly real-host quota
 | **Pro** | **`$12 / mo`** (`$99 / yr`) | 500 / mo | 60 min | 3 | Removed |
 | **Team** | **`$49 / mo`** | Unlimited (fair use) | 120 min | 15 | Removed + priority support |
 
-Pay with Stripe Checkout (auto-renewing subscription, cancel anytime) or redeem a single-use license key. Manage plans at [orangeremote.com/pricing](https://orangeremote.com/pricing).
+Pay with Stripe Checkout (auto-renewing subscription, cancel anytime) or redeem a single-use license key. Manage plans at [orangeremote.com/pricing](https://orangeremote.com/pricing?utm_source=npm_github&utm_medium=readme).
 
 ## Endpoints and directories
 
-- **Website & Docs:** [orangeremote.com](https://orangeremote.com) · [orangeremote.com/docs](https://orangeremote.com/docs/)
+- **Website & Docs:** [orangeremote.com](https://orangeremote.com/?utm_source=npm_github&utm_medium=readme) · [orangeremote.com/docs](https://orangeremote.com/docs/?utm_source=npm_github&utm_medium=readme)
 - **Streamable HTTP MCP:** `https://orangeremote.com/peek/mcp`
 - **MCP Discovery Card:** `https://orangeremote.com/.well-known/mcp/server-card.json`
 - **npm Package:** [npmjs.com/package/orange-remote](https://www.npmjs.com/package/orange-remote)

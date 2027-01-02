@@ -14,16 +14,16 @@
 </p>
 
 <p align="center">
-  <a href="https://orangeremote.com/#demo"><strong>在线沙盒体验</strong></a> ·
-  <a href="https://orangeremote.com/docs/"><strong>文档</strong></a> ·
-  <a href="https://orangeremote.com/compare/claude-code-remote-control"><strong>对比 Claude /rc</strong></a> ·
-  <a href="https://orangeremote.com/pricing"><strong>套餐价格</strong></a> ·
+  <a href="https://orangeremote.com/?utm_source=github&amp;utm_medium=readme_zh#demo"><strong>在线沙盒体验</strong></a> ·
+  <a href="https://orangeremote.com/docs/?utm_source=github&amp;utm_medium=readme_zh"><strong>文档</strong></a> ·
+  <a href="https://orangeremote.com/compare/claude-code-remote-control?utm_source=github&amp;utm_medium=readme_zh"><strong>对比 Claude /rc</strong></a> ·
+  <a href="https://orangeremote.com/pricing?utm_source=github&amp;utm_medium=readme_zh"><strong>套餐价格</strong></a> ·
   <a href="../README.md"><strong>English</strong></a>
 </p>
 
 <img src="../assets/live-handoff-demo.gif" alt="Orange Remote 端到端实拍：Codex 签发一次性公网链接，手机浏览器完成 Windows 11 2FA 后点击 Done，链接返回 HTTP 410 销毁，Agent 自动继续任务" width="920" />
 
-<sub>真实端到端实拍：Codex（经由 Happy）调用 <code>request_human_takeover</code> 签发 <code>orangeremote.com/peek/s/&lt;token&gt;</code>，手机浏览器零安装完成 Windows 11 2FA 并点击 <strong>Done</strong>，链接永久销毁（<code>HTTP 410 Gone</code>），Agent 确认后继续执行。<a href="https://orangeremote.com/#demo">免安装 10 秒体验在线沙盒</a>。</sub>
+<sub>真实端到端实拍：Codex（经由 Happy）调用 <code>request_human_takeover</code> 签发 <code>orangeremote.com/peek/s/&lt;token&gt;</code>，手机浏览器零安装完成 Windows 11 2FA 并点击 <strong>Done</strong>，链接永久销毁（<code>HTTP 410 Gone</code>），Agent 确认后继续执行。<a href="https://orangeremote.com/?utm_source=github&amp;utm_medium=readme_zh#demo">免安装 10 秒体验在线沙盒</a>。</sub>
 
 </div>
 
@@ -37,7 +37,7 @@
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.10`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.11`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -116,7 +116,7 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with
 绑定上线后，让 AI 调一次 `list_remote_targets` 确认机器在线，并当场调用 `request_human_takeover`（`ttl_seconds: 300`）甩出一条真实可点开的 `https://orangeremote.com/peek/s/...` 链接。手机直接点开确认画面与操控正常，点 **Done** 后链接立刻返回 `HTTP 410 Gone` 永久销毁。
 
 - 官方 Agent 指引：[`https://orangeremote.com/SKILL.md`](https://orangeremote.com/SKILL.md)
-- 管理已绑定电脑与额度：[`https://orangeremote.com/account`](https://orangeremote.com/account)
+- 管理已绑定电脑与额度：[`https://orangeremote.com/account`](https://orangeremote.com/account?utm_source=github&utm_medium=readme_zh)
 
 ## 开源边界（Open-Core）
 
@@ -141,7 +141,7 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with
 | **Pro** | **`$12 / 月`**（年付 `$99`） | 500 次 / 月 | 60 分钟 | 3 台 | 去除 |
 | **Team** | **`$49 / 月`** | 不限次（合理使用） | 120 分钟 | 15 台 | 去除 + 优先支持 |
 
-支持 Stripe Checkout（自动续费订阅，可随时取消）与一次性 License Key。详情见 [orangeremote.com/pricing](https://orangeremote.com/pricing)。
+支持 Stripe Checkout（自动续费订阅，可随时取消）与一次性 License Key。详情见 [orangeremote.com/pricing](https://orangeremote.com/pricing?utm_source=github&utm_medium=readme_zh)。
 
 ## 开发与验证
 

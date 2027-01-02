@@ -11,12 +11,25 @@ import {
   RedeemResult,
   RegisterResponse,
   RemoteTarget,
+  SERVER_VERSION,
   SessionExpiredError,
   TakeoverSession,
   TargetsResponse,
 } from "./protocol.js";
 
 export const DEFAULT_API_URL = "https://orangeremote.com/peek";
+
+export function normalizedHostOs(platform: string = process.platform): "macos" | "windows" | "linux" | "" {
+  if (platform === "darwin") return "macos";
+  if (platform === "win32") return "windows";
+  if (platform === "linux") return "linux";
+  return "";
+}
+
+export function clientUserAgent(): string {
+  const hostOs = normalizedHostOs() || process.platform;
+  return `orange-remote-npm/${SERVER_VERSION} (${hostOs}; node/${process.versions.node})`;
+}
 
 export interface LocalConfig {
   api_url?: string;
@@ -227,7 +240,9 @@ export class OrangePeekClient {
     if (requireAuth && !activeKey) {
       throw new AuthRequiredError();
     }
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = {
+      "User-Agent": clientUserAgent(),
+    };
     if (requireAuth) {
       headers.Authorization = `Bearer ${activeKey}`;
     }

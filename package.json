@@ -1,6 +1,6 @@
 {
   "name": "orange-remote",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Orange Remote — open-source CLI & MCP server that lets AI agents (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity) mint one-time single-window HTTPS phone takeover links when blocked on login, 2FA, or CAPTCHA (HTTP 410 burn).",
   "homepage": "https://orangeremote.com",
   "repository": {

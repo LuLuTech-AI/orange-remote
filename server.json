@@ -13,7 +13,7 @@
     "url": "https://github.com/LuLuTech-AI/orange-remote",
     "source": "github"
   },
-  "version": "0.1.10",
+  "version": "0.1.11",
   "websiteUrl": "https://orangeremote.com",
   "remotes": [
     {
@@ -25,7 +25,7 @@
     {
       "registryType": "npm",
       "identifier": "orange-remote",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "transport": {
         "type": "stdio"
       },

@@ -6,6 +6,9 @@
  * with the Orange Remote Cloud API.
  */
 
+export const SERVER_NAME = "orange-remote";
+export const SERVER_VERSION = "0.1.11";
+
 export interface RemoteTarget {
   target_id: string;
   host_id: string;

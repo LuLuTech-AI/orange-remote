@@ -5,7 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { DEFAULT_API_URL, OrangePeekClient, saveLocalConfig, validateApiUrl } from "./client.js";
+import {
+  clientUserAgent,
+  DEFAULT_API_URL,
+  normalizedHostOs,
+  OrangePeekClient,
+  saveLocalConfig,
+  validateApiUrl,
+} from "./client.js";
 import { OrangePeekError } from "./protocol.js";
 import { createOrangePeekMcpServer, SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION } from "./server.js";
 
@@ -485,7 +492,10 @@ async function cmdGuest(flags: Record<string, string | boolean>): Promise<void> 
       const savedKey = typeof saved.api_key === "string" ? saved.api_key.trim() : "";
       if (savedUrl === apiUrl && savedKey.startsWith("opk_guest_") && savedKey.length >= 20) {
         const chk = await fetch(`${apiUrl}/api/v1/account`, {
-          headers: { Authorization: `Bearer ${savedKey}` },
+          headers: {
+            Authorization: `Bearer ${savedKey}`,
+            "User-Agent": clientUserAgent(),
+          },
         });
         if (chk.ok) {
           const acct = (await chk.json().catch(() => null)) as Record<string, unknown> | null;
@@ -555,10 +565,19 @@ async function cmdGuest(flags: Record<string, string | boolean>): Promise<void> 
     writePrivateAtomic(fpFile, `${fp}\n`);
   }
 
+  const hostOs = normalizedHostOs();
   const res = await fetch(`${apiUrl}/api/v1/guest/bootstrap`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ machine_fingerprint: fp, client_name: "orange-remote-npm-cli" }),
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": clientUserAgent(),
+    },
+    body: JSON.stringify({
+      machine_fingerprint: fp,
+      client_name: "orange-remote-npm-cli",
+      installer: "npm_cli",
+      ...(hostOs ? { host_os: hostOs } : {}),
+    }),
   });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -599,7 +618,10 @@ async function cmdLogin(flags: Record<string, string | boolean>): Promise<void> 
   );
   const startRes = await fetch(`${apiUrl}/api/v1/auth/cli/start`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "User-Agent": clientUserAgent(),
+    },
     body: JSON.stringify({ client_name: "orange-remote-npm-cli" }),
   });
   const start = (await startRes.json().catch(() => ({}))) as Record<string, unknown>;
@@ -617,7 +639,10 @@ async function cmdLogin(flags: Record<string, string | boolean>): Promise<void> 
     await new Promise((r) => setTimeout(r, intervalMs));
     const pollRes = await fetch(`${apiUrl}/api/v1/auth/cli/poll`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": clientUserAgent(),
+      },
       body: JSON.stringify({ device_code: deviceCode }),
     });
     const poll = (await pollRes.json().catch(() => ({}))) as Record<string, unknown>;

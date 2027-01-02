@@ -91,6 +91,7 @@ test("check-leaks.mjs catches secrets introduced in git history", () => {
 
 function startStubGateway() {
   const sessions = new Map();
+  const seenRequests = [];
   let plan = "free";
   let used = 0;
   const limit = () => (plan === "pro" ? 500 : 3);
@@ -102,6 +103,12 @@ function startStubGateway() {
       const raw = Buffer.concat(chunks).toString("utf8");
       const body = raw ? JSON.parse(raw) : {};
       const url = new URL(req.url || "/", "http://127.0.0.1");
+      seenRequests.push({
+        method: req.method,
+        path: url.pathname,
+        userAgent: String(req.headers["user-agent"] || ""),
+        body,
+      });
       const send = (code, obj) => {
         res.writeHead(code, { "Content-Type": "application/json" });
         res.end(JSON.stringify(obj));
@@ -220,6 +227,15 @@ function startStubGateway() {
         if (!s) return send(404, { ok: false, error: "Not found" });
         return send(200, { ok: true, session: s });
       }
+      if (url.pathname === "/api/v1/guest/bootstrap" && req.method === "POST") {
+        return send(201, {
+          ok: true,
+          guest: true,
+          api_key: "opk_guest_stub_1234567890abcdef",
+          claim_url: "https://orangeremote.com/peek/claim?t=stub_claim",
+          confirm_code: "123456",
+        });
+      }
       if (url.pathname === "/api/v1/billing/redeem" && req.method === "POST") {
         if (body.code !== "OPPRO-TEST-KEY1-2345") {
           return send(404, { ok: false, code: "CODE_NOT_FOUND", error: "Invalid key" });
@@ -241,6 +257,7 @@ function startStubGateway() {
       const addr = server.address();
       resolve({
         url: `http://127.0.0.1:${addr.port}`,
+        seenRequests,
         markCompleted: (token, note) => {
           const s = sessions.get(token);
           if (s) {
@@ -586,4 +603,44 @@ test("package metadata, server.json, CLI --version, and README pricing stay alig
   const paths = (packed[0]?.files || []).map((f) => f.path);
   const rootReadmes = paths.filter((p) => /^readme(\.[^/]+)?$/i.test(p)).sort();
   assert.deepEqual(rootReadmes, ["README.md"], `npm tarball root README set must be strictly ["README.md"], got: ${rootReadmes.join(", ")}`);
+  assert.match(readmeEn, /utm_source=npm_github&(?:amp;)?utm_medium=readme/);
+  assert.match(readmeZh, /utm_source=github&(?:amp;)?utm_medium=readme_zh/);
+});
+
+test("npm client sends explicit orange-remote-npm User-Agent and npm_cli guest attribution (zero extra telemetry)", async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve("package.json"), "utf8"));
+  const stub = await startStubGateway();
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "orange-npm-attr-"));
+  const env = {
+    ...process.env,
+    HOME: tmpHome,
+    USERPROFILE: tmpHome,
+    XDG_CONFIG_HOME: path.join(tmpHome, ".config"),
+    LOCALAPPDATA: path.join(tmpHome, "AppData"),
+    ORANGE_REMOTE_API_URL: stub.url,
+    ORANGE_REMOTE_API_KEY: "",
+    ORANGE_PEEK_API_KEY: "",
+    ORANGE_REMOTE_CONFIG_PATH: "",
+    ORANGE_PEEK_CONFIG_PATH: "",
+  };
+  try {
+    // 1. guest --json sends explicit orange-remote-npm/<ver> User-Agent + installer=npm_cli + host_os
+    const { stdout: guestOut } = await execFileAsync("node", [DIST_BIN, "guest", "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(guestOut).ok, true);
+    const bootReq = stub.seenRequests.find((r) => r.path === "/api/v1/guest/bootstrap");
+    assert.ok(bootReq, "expected /api/v1/guest/bootstrap request");
+    assert.match(bootReq.userAgent, new RegExp(`^orange-remote-npm/${pkg.version.replace(/\./g, "\\.")} \\(`));
+    assert.equal(bootReq.body.installer, "npm_cli");
+    assert.ok(["macos", "windows", "linux"].includes(bootReq.body.host_os) || bootReq.body.host_os === undefined);
+
+    // 2. Subsequent normal API call (targets --json) sends the exact same explicit User-Agent
+    const { stdout: tgtOut } = await execFileAsync("node", [DIST_BIN, "targets", "--json"], { env, encoding: "utf8" });
+    assert.equal(JSON.parse(tgtOut).ok, true);
+    const tgtReq = stub.seenRequests.find((r) => r.path === "/api/v1/targets");
+    assert.ok(tgtReq, "expected /api/v1/targets request");
+    assert.match(tgtReq.userAgent, new RegExp(`^orange-remote-npm/${pkg.version.replace(/\./g, "\\.")} \\(`));
+  } finally {
+    await stub.close();
+    fs.rmSync(tmpHome, { recursive: true, force: true });
+  }
 });
