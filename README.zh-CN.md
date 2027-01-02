@@ -37,13 +37,13 @@
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.8`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.9`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
-Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
+Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
 
-1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
-2. Pause only for an OS permission prompt. Send the clickable 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; auto-expires in 5m; 1-click sign-in saves this computer).
+1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` now (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
+2. Pause only for OS permissions. Send the 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; 1-click sign-in saves it). Later, call `orange-remote` CLI directly (no restart).
 ```
 
 ### 第 1 步：一行免登录体验或接入 MCP（任选其一）

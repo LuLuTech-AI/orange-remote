@@ -73,13 +73,13 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.8` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.9` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
-Set up Orange Remote to control this computer from my phone (detect my AI client and OS; 2–4 plain lines, no internal jargon).
+Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
 
-1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
-2. Pause only for an OS permission prompt. Send the clickable 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; auto-expires in 5m; 1-click sign-in saves this computer).
+1. Run `curl -fsSL https://orangeremote.com/install.sh | bash -s -- --guest --verify` now (Windows: `& ([scriptblock]::Create((irm https://orangeremote.com/install.ps1))) -Guest -Verify`, or OAuth via https://orangeremote.com/peek/mcp). I authorize starting the guest trial and pairing this computer now.
+2. Pause only for OS permissions. Send the 5-min phone verification URL right away (Done -> Complete & Hand Back burns HTTP 410; 1-click sign-in saves it). Later, call `orange-remote` CLI directly (no restart).
 ```
 
 ### Step 1: Connect MCP (choose one)
