@@ -1,19 +1,22 @@
 {
   "name": "orange-remote",
-  "version": "0.1.9",
-  "description": "Orange Remote — thin open-source MCP server that lets any MCP-compatible AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, etc.) mint one-time browser takeover URLs when blocked on login, 2FA, CAPTCHA, or desktop popups.",
+  "version": "0.1.10",
+  "description": "Orange Remote — open-source CLI & MCP server that lets AI agents (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity) mint one-time single-window HTTPS phone takeover links when blocked on login, 2FA, or CAPTCHA (HTTP 410 burn).",
   "homepage": "https://orangeremote.com",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LuLuTech-AI/orange-remote.git"
   },
   "keywords": [
+    "cli",
     "mcp",
     "model-context-protocol",
     "claude-code",
     "codex",
     "cursor",
+    "openclaw",
     "ai-agent",
+    "browser-automation",
     "remote-control",
     "remote-desktop",
     "unattended-agent",
@@ -39,7 +42,6 @@
     "examples",
     "assets",
     "README.md",
-    "README.zh-CN.md",
     "LICENSE",
     "SECURITY.md",
     "server.json",

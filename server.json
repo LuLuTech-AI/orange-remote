@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.orangeremote/orange-remote",
-  "title": "Orange Remote — Single-Window Human Takeover MCP",
-  "description": "One-time single-window HTTPS takeover links for AI agents blocked on login, 2FA, or approvals.",
+  "title": "Orange Remote — Single-Window Human Takeover CLI & MCP",
+  "description": "One-time HTTPS phone takeover links via CLI or MCP for AI agents stuck on login/2FA (HTTP 410).",
   "icons": [
     {
       "src": "https://orangeremote.com/assets/logo.png",
@@ -13,7 +13,7 @@
     "url": "https://github.com/LuLuTech-AI/orange-remote",
     "source": "github"
   },
-  "version": "0.1.9",
+  "version": "0.1.10",
   "websiteUrl": "https://orangeremote.com",
   "remotes": [
     {
@@ -25,7 +25,7 @@
     {
       "registryType": "npm",
       "identifier": "orange-remote",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "transport": {
         "type": "stdio"
       },

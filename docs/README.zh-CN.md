@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/logo.png" alt="Orange Remote" width="72" height="72" />
+<img src="../assets/logo.png" alt="Orange Remote" width="72" height="72" />
 
 # Orange Remote
 
@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/orange-remote"><img alt="npm" src="https://img.shields.io/npm/v/orange-remote?style=flat-square&color=c84b0e&label=npm" /></a>
   <a href="https://github.com/LuLuTech-AI/orange-remote/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LuLuTech-AI/orange-remote/ci.yml?style=flat-square&label=CI" /></a>
   <a href="https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote"><img alt="MCP Registry" src="https://img.shields.io/badge/MCP-com.orangeremote-6f42c1?style=flat-square" /></a>
-  <a href="./LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2b6cb0?style=flat-square" /></a>
+  <a href="../LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2b6cb0?style=flat-square" /></a>
 </p>
 
 <p align="center">
@@ -18,10 +18,10 @@
   <a href="https://orangeremote.com/docs/"><strong>文档</strong></a> ·
   <a href="https://orangeremote.com/compare/claude-code-remote-control"><strong>对比 Claude /rc</strong></a> ·
   <a href="https://orangeremote.com/pricing"><strong>套餐价格</strong></a> ·
-  <a href="./README.md"><strong>English</strong></a>
+  <a href="../README.md"><strong>English</strong></a>
 </p>
 
-<img src="./assets/live-handoff-demo.gif" alt="Orange Remote 端到端实拍：Codex 签发一次性公网链接，手机浏览器完成 Windows 11 2FA 后点击 Done，链接返回 HTTP 410 销毁，Agent 自动继续任务" width="920" />
+<img src="../assets/live-handoff-demo.gif" alt="Orange Remote 端到端实拍：Codex 签发一次性公网链接，手机浏览器完成 Windows 11 2FA 后点击 Done，链接返回 HTTP 410 销毁，Agent 自动继续任务" width="920" />
 
 <sub>真实端到端实拍：Codex（经由 Happy）调用 <code>request_human_takeover</code> 签发 <code>orangeremote.com/peek/s/&lt;token&gt;</code>，手机浏览器零安装完成 Windows 11 2FA 并点击 <strong>Done</strong>，链接永久销毁（<code>HTTP 410 Gone</code>），Agent 确认后继续执行。<a href="https://orangeremote.com/#demo">免安装 10 秒体验在线沙盒</a>。</sub>
 
@@ -30,14 +30,14 @@
 ## 手机端四步闭环
 
 <p align="center">
-  <img src="./assets/handoff-flow-4up.png" alt="手机端四步接管流程：1. Agent 发出一次性链接 2. 手机 HTTPS 直接操作窗口 3. 点击 Done 触发 HTTP 410 销毁 4. Agent 确认并继续任务" width="920" />
+  <img src="../assets/handoff-flow-4up.png" alt="手机端四步接管流程：1. Agent 发出一次性链接 2. 手机 HTTPS 直接操作窗口 3. 点击 Done 触发 HTTP 410 销毁 4. Agent 确认并继续任务" width="920" />
 </p>
 
 ## 三步快速上手（100% 平台无关，适配任意 MCP AI 工具）
 
 ### 最省心方式：直接复制 3 行提示词发给你的 AI 工具
 
-适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.9`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
+适用于任意 AI 工具（Claude Code、Codex CLI、Cursor、Windsurf、OpenClaw、Antigravity 等）——**本地带终端的 AI 优先用原生 `orange-remote` CLI（0 重启、不吃常驻 schema 上下文、`--json` 秒出链），云端/手机端 AI 与生态目录走 Hosted MCP（`https://orangeremote.com/peek/mcp`）与 `orange-remote@0.1.10`**；登录态/访客态统一保存在本机单份平台无关 `0600` 凭证（`~/.config/orange-remote/`，每次调用实时热读、零环境变量占位符）。直接复制下方 3 行话即可**免登录 1 轮直出手机远控链接，手机端 0 输码一键登录保存电脑**：
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).
@@ -149,4 +149,4 @@ curl -fsSL https://orangeremote.com/install.sh | bash -s -- --client none --with
 npm run typecheck && npm run build && npm test && npm run check:leaks && npm audit --omit=dev
 ```
 
-完整英文文档与工具说明请见 [README.md](./README.md)。
+完整英文文档与工具说明请见 [README.md](../README.md)。

@@ -22,16 +22,21 @@ Run once with an authenticated GitHub CLI (`gh`):
 ```bash
 gh repo edit LuLuTech-AI/orange-remote \
   --homepage "https://orangeremote.com" \
-  --description "Open-source MCP server for one-time, single-window remote takeover URLs when AI agents hit login, 2FA, or CAPTCHA (HTTP 410 burn)." \
+  --description "Open-source CLI & MCP server for one-time, single-window phone takeover links when AI agents hit login, 2FA, or CAPTCHA (HTTP 410 burn)." \
+  --add-topic cli \
   --add-topic mcp \
   --add-topic mcp-server \
+  --add-topic openclaw \
   --add-topic claude-code \
   --add-topic codex \
   --add-topic cursor \
   --add-topic ai-agents \
+  --add-topic browser-automation \
+  --add-topic headless-mac-mini \
   --add-topic human-in-the-loop \
   --add-topic remote-desktop \
   --add-topic 2fa \
+  --add-topic captcha \
   --add-topic macos \
   --add-topic windows
 ```

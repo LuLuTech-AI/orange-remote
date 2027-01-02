@@ -4,41 +4,41 @@
 
 # Orange Remote
 
-**One-time, single-window browser handoff for AI coding agents blocked on login, 2FA, or CAPTCHA.**
+**CLI & MCP server for one-time, single-window phone handoff when AI agents hit login, 2FA, or CAPTCHA (HTTP 410 burn).**
 
 <p align="center">
   <a href="https://www.npmjs.com/package/orange-remote"><img alt="npm" src="https://img.shields.io/npm/v/orange-remote?style=flat-square&color=c84b0e&label=npm" /></a>
   <a href="https://github.com/LuLuTech-AI/orange-remote/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/LuLuTech-AI/orange-remote/ci.yml?style=flat-square&label=CI" /></a>
   <a href="https://glama.ai/mcp/servers/LuLuTech-AI/orange-remote"><img alt="MCP Registry" src="https://img.shields.io/badge/MCP-com.orangeremote-6f42c1?style=flat-square" /></a>
-  <a href="./LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2b6cb0?style=flat-square" /></a>
+  <a href="https://github.com/LuLuTech-AI/orange-remote/blob/main/LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2b6cb0?style=flat-square" /></a>
   <img alt="Node 20+" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square" />
 </p>
 
 <p align="center">
-  <a href="https://orangeremote.com/#demo"><strong>Try Live Sandbox</strong></a> ·
-  <a href="#quickstart"><strong>Quickstart</strong></a> ·
-  <a href="#mcp-clients"><strong>MCP Clients</strong></a> ·
-  <a href="#security-model"><strong>Security</strong></a> ·
+  <a href="https://orangeremote.com/#demo"><strong>10s Live Sandbox</strong></a> ·
+  <a href="https://orangeremote.com/assets/hapi-handoff.mp4"><strong>15s Video Demo</strong></a> ·
+  <a href="#quickstart"><strong>CLI &amp; MCP Quickstart</strong></a> ·
+  <a href="#security-model"><strong>HTTP 410 Security</strong></a> ·
   <a href="https://orangeremote.com/docs/"><strong>Docs</strong></a> ·
   <a href="https://orangeremote.com/pricing"><strong>Pricing</strong></a> ·
-  <a href="./README.zh-CN.md"><strong>中文</strong></a>
+  <a href="https://github.com/LuLuTech-AI/orange-remote/blob/main/docs/README.zh-CN.md"><strong>中文</strong></a>
 </p>
 
 <img src="./assets/live-handoff-demo.gif" alt="Orange Remote end-to-end demo: Codex in Happy mints a public orangeremote.com link, human completes Windows 11 2FA from phone browser, taps Done, link burns with HTTP 410, and Codex resumes." width="920" />
 
-<sub>Real end-to-end capture: Codex (via <a href="https://app.happy.engineering">Happy</a>) calls <code>request_human_takeover</code>, phone opens <code>orangeremote.com/peek/s/&lt;token&gt;</code> to finish Windows 11 2FA, taps <strong>Done</strong>, link burns to <code>HTTP 410 Gone</code>, and Codex resumes. <a href="https://orangeremote.com/#demo">Try the interactive Cloud Sandbox in 10 seconds</a> with zero install.</sub>
+<sub>Real end-to-end capture: an AI agent mints <code>orangeremote.com/peek/s/&lt;token&gt;</code>, you complete login/2FA in your phone browser with no app installed, tap <strong>Done</strong>, the link permanently burns to <code>HTTP 410 Gone</code>, and the agent resumes. Watch the <a href="https://orangeremote.com/assets/hapi-handoff.mp4">15s Mac single-window 2FA clip</a>, the <a href="https://orangeremote.com/assets/orange-remote-demo.mp4">full 48s walkthrough</a>, or <a href="https://orangeremote.com/#demo">try the interactive Cloud Sandbox in 10 seconds</a>.</sub>
 
 </div>
 
-## Why this exists
+## Why this exists (CLI-First + Hosted MCP)
 
-Unattended coding agents on a Mac mini, Windows workstation, or headless SSH server can write code, run tests, and deploy until a browser hits an expired OAuth session, a 6-digit 2FA code, a CAPTCHA, or a checkout approval.
+Unattended coding and browser agents on a headless Mac mini, Windows workstation, or SSH server (Claude Code, Codex CLI, Cursor, OpenClaw, Antigravity) can write code, run tests, and deploy until a site hits an expired OAuth session, a 6-digit 2FA prompt, a CAPTCHA, or a checkout approval.
 
-Orange Remote is a thin MCP server that gives any agent a single escape hatch for those moments:
+Orange Remote gives any agent a single-window escape hatch via **zero-restart native CLI (`orange-remote`)** or **Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`)**:
 
-1. Your agent calls `request_human_takeover` and sends you a short-lived HTTPS link in whatever chat surface you already use (Claude Code, Codex, Cursor, Happy, cc-connect, Slack, Discord, Feishu, or SMS).
-2. You open the link in your phone browser with no client app installed, complete the login or 2FA inside that one window, and tap **Done**.
-3. The link permanently burns to `HTTP 410 Gone`, the gateway returns your optional handoff note, and your agent resumes on its own.
+1. **Zero-login instant test (`--guest --verify`) or targeted CLI/MCP handoff**: run the one-line guest trial on a fresh Mac/Windows machine for an instant 5-minute phone link (guest trial shares the **full desktop** by default, so close private apps first; for single-window macOS sharing, pair explicitly with `--window-id <id>` in Step 2 below), or call `~/.local/bin/orange-remote takeover --host-id <h> --target-id <t> --reason "Finish 2FA" --json` / `request_human_takeover` over MCP in any chat surface (Claude Code, Codex, Cursor, OpenClaw, Happy, cc-connect, Slack, Discord, Feishu, or SMS).
+2. **Phone browser, no app installed**: open the short-lived HTTPS link in mobile Safari or Chrome, complete the login or 2FA inside the shared macOS window (when configured with `--window-id`) or full desktop (default guest trial / Windows), and tap **Done**.
+3. **Burns to `HTTP 410 Gone` and resumes**: the link permanently self-destructs across every HTML, frame, and input endpoint; the CLI (`orange-remote status <token> --wait 60 --json`) or MCP receives `completed` plus your optional handoff note and resumes on its own.
 
 ## Step-by-step on your phone
 
@@ -73,7 +73,7 @@ Want to see it work before installing anything? Open the hosted [Cloud Sandbox](
 
 ### Fastest way: paste one platform-agnostic prompt into your AI agent
 
-Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.9` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
+Works in any AI agent (Claude Code, Codex CLI, Cursor, Windsurf, OpenClaw, Antigravity, or custom hosts) — **CLI-First for local agents with shell access (zero restart, instant `--json`), plus Hosted Streamable HTTP MCP (`https://orangeremote.com/peek/mcp`) and `orange-remote@0.1.10` for cloud/mobile apps & MCP directories**. Both ship built-in onboarding guidance and share one platform-agnostic `0600` local credential store (`~/.config/orange-remote/` — hot-reloaded on every call, zero per-client env vars). Paste this 3-line prompt for an instant zero-login trial (1-click sign-in on your phone saves the computer permanently with zero disconnect):
 
 ```text
 Set up Orange Remote for phone control (detect my AI client and OS; 2–4 plain lines, no internal jargon).

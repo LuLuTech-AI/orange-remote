@@ -66,6 +66,12 @@ jobs:
           mkdir -p pack-out
           TARBALL=$(npm pack --pack-destination ./pack-out | tail -n 1 | tr -d '\r')
           test -f "./pack-out/${TARBALL}"
+          # Guard: ensure npm package ships ONLY root package/README.md (no localized README variants that can override npmjs.com)
+          ROOT_READMES=$(tar -tzf "./pack-out/${TARBALL}" | grep -iE '^package/readme(\.[^/]+)?$' | sort)
+          if [[ "${ROOT_READMES}" != "package/README.md" ]]; then
+            echo "::error::Tarball root README set must be strictly 'package/README.md' (got: ${ROOT_READMES})"
+            exit 1
+          fi
           echo "tarball_name=${TARBALL}" >> "$GITHUB_OUTPUT"
           sha256sum "./pack-out/${TARBALL}"
 
@@ -176,6 +182,6 @@ jobs:
             exit 0
           fi
           gh release create "${TAG_NAME}" \
-            --title "Orange Remote MCP ${TAG_NAME}" \
+            --title "Orange Remote CLI & MCP ${TAG_NAME}" \
             --generate-notes \
-            --notes "Published \`orange-remote@${PKG_VER}\` to npm with OIDC Trusted Publishing provenance. See [README.md](https://github.com/LuLuTech-AI/orange-remote/blob/${TAG_NAME}/README.md) and https://orangeremote.com/SKILL.md."
+            --notes "Published \`orange-remote@${PKG_VER}\` (CLI-First + MCP) to npm with OIDC Trusted Publishing provenance. Zero-Node prebuilt host/CLI binaries: https://orangeremote.com/releases/manifest.json. Docs & Skill: [README.md](https://github.com/LuLuTech-AI/orange-remote/blob/${TAG_NAME}/README.md) · https://orangeremote.com/SKILL.md."

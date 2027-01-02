@@ -552,11 +552,16 @@ test("package metadata, server.json, CLI --version, and README pricing stay alig
   const serverJson = JSON.parse(fs.readFileSync(path.resolve("server.json"), "utf8"));
   assert.equal(serverJson.version, pkg.version);
   assert.equal(serverJson.packages[0].version, pkg.version);
+  assert.ok(
+    typeof serverJson.description === "string" && serverJson.description.length > 0 && serverJson.description.length <= 100,
+    `server.json description must be <= 100 chars for Official MCP Registry schema (got ${serverJson.description?.length})`,
+  );
   const { stdout } = await execFileAsync("node", [DIST_BIN, "--version"], { encoding: "utf8" });
   assert.equal(stdout.trim(), pkg.version);
 
   const readmeEn = fs.readFileSync(path.resolve("README.md"), "utf8");
-  const readmeZh = fs.readFileSync(path.resolve("README.zh-CN.md"), "utf8");
+  const readmeZh = fs.readFileSync(path.resolve("docs/README.zh-CN.md"), "utf8");
+  assert.equal(fs.existsSync(path.resolve("README.zh-CN.md")), false, "root README.zh-CN.md must stay under docs/ so npm-packlist never bundles it");
   assert.match(readmeEn, /--login --setup-app/);
   assert.match(readmeEn, /request_human_takeover/);
   assert.match(readmeEn, /500 \/ mo/);
@@ -567,4 +572,18 @@ test("package metadata, server.json, CLI --version, and README pricing stay alig
   assert.match(readmeZh, /500 次 \/ 月/);
   assert.match(readmeZh, /不限次（合理使用）/);
   assert.doesNotMatch(readmeZh, /NOWPayments|USDT|Apple Pay|Google Pay|100 次 \/ 月|1,000 次 \/ 月/i);
+
+  // Guard: npm tarball must ship strictly root README.md only (localized READMEs stay under docs/ so npm-packlist never bundles them)
+  assert.ok(Array.isArray(pkg.files) && pkg.files.includes("README.md"));
+  assert.ok(!pkg.files.some((p) => /^readme\./i.test(p) && p !== "README.md"), "package.json files must not include localized root READMEs");
+  const isWin = process.platform === "win32";
+  const packCmd = process.env.npm_execpath ? process.execPath : (isWin ? (process.env.ComSpec || "cmd.exe") : "npm");
+  const packArgs = process.env.npm_execpath
+    ? [process.env.npm_execpath, "pack", "--dry-run", "--json"]
+    : (isWin ? ["/d", "/s", "/c", "npm pack --dry-run --json"] : ["pack", "--dry-run", "--json"]);
+  const { stdout: packJson } = await execFileAsync(packCmd, packArgs, { encoding: "utf8" });
+  const packed = JSON.parse(packJson);
+  const paths = (packed[0]?.files || []).map((f) => f.path);
+  const rootReadmes = paths.filter((p) => /^readme(\.[^/]+)?$/i.test(p)).sort();
+  assert.deepEqual(rootReadmes, ["README.md"], `npm tarball root README set must be strictly ["README.md"], got: ${rootReadmes.join(", ")}`);
 });
